@@ -12,40 +12,41 @@
 
 @layer base {
   :root {
-    /* Minimal Blue Color Palette */
-    --background: 220 20% 8%;
-    --foreground: 210 20% 92%;
+    /* Monad brand palette - https://www.monad.xyz/brand-and-media-kit */
+    /* Primary: Purple #6E54FF | Dark Navy: #0E091C | Cyan: #85E6FF | Light Purple: #DDD7FE */
+    --background: 255 51% 7%;
+    --foreground: 248 94% 92%;
     
-    --card: 220 18% 11%;
-    --card-foreground: 210 20% 92%;
+    --card: 255 40% 10%;
+    --card-foreground: 248 94% 92%;
     
-    --popover: 220 18% 11%;
-    --popover-foreground: 210 20% 92%;
+    --popover: 255 40% 10%;
+    --popover-foreground: 248 94% 92%;
     
-    /* Mild blue as primary */
-    --primary: 210 60% 60%;
-    --primary-foreground: 220 20% 8%;
+    /* Monad purple primary */
+    --primary: 255 100% 66%;
+    --primary-foreground: 255 51% 7%;
     
-    --secondary: 220 15% 15%;
-    --secondary-foreground: 210 20% 92%;
+    --secondary: 255 35% 15%;
+    --secondary-foreground: 248 94% 92%;
     
-    --muted: 220 15% 15%;
-    --muted-foreground: 220 10% 55%;
+    --muted: 255 35% 15%;
+    --muted-foreground: 248 30% 55%;
     
-    /* Teal accent for secondary highlights */
-    --accent: 173 58% 39%;
-    --accent-foreground: 210 20% 92%;
+    /* Monad cyan accent */
+    --accent: 193 100% 76%;
+    --accent-foreground: 255 51% 7%;
     
     --destructive: 0 72% 51%;
-    --destructive-foreground: 210 20% 92%;
+    --destructive-foreground: 248 94% 92%;
     
-    --border: 220 15% 20%;
-    --input: 220 15% 18%;
-    --ring: 210 60% 60%;
+    --border: 255 35% 18%;
+    --input: 255 35% 15%;
+    --ring: 255 100% 66%;
     
-    --sidebar: 220 20% 6%;
-    --sidebar-foreground: 210 20% 92%;
-    --sidebar-border: 210 60% 35%;
+    --sidebar: 255 51% 5%;
+    --sidebar-foreground: 248 94% 92%;
+    --sidebar-border: 255 100% 50%;
     
     --radius: 0.25rem;
   }
@@ -68,16 +69,16 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: hsl(220 20% 8%);
+  background: hsl(255 51% 7%);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, hsl(210 60% 40%) 0%, hsl(210 60% 30%) 100%);
+  background: linear-gradient(180deg, hsl(255 100% 50%) 0%, hsl(255 100% 40%) 100%);
   border-radius: 0;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(180deg, hsl(210 60% 60%) 0%, hsl(210 60% 40%) 100%);
+  background: linear-gradient(180deg, hsl(255 100% 66%) 0%, hsl(255 100% 50%) 100%);
 }
 
 /* Hide scrollbar utility */
@@ -127,8 +128,8 @@
 }
 
 @keyframes pulseGlow {
-  0%, 100% { box-shadow: 0 0 20px rgba(96, 165, 250, 0.2); }
-  50% { box-shadow: 0 0 40px rgba(96, 165, 250, 0.4); }
+  0%, 100% { box-shadow: 0 0 20px rgba(110, 84, 255, 0.2); }
+  50% { box-shadow: 0 0 40px rgba(110, 84, 255, 0.4); }
 }
 
 @keyframes float {
@@ -155,9 +156,9 @@
 
 .animate-blueShimmer {
   background: linear-gradient(90deg, 
-    hsl(210 60% 60%) 0%, 
-    hsl(210 80% 70%) 50%, 
-    hsl(210 60% 60%) 100%
+    hsl(255 100% 66%) 0%, 
+    hsl(193 100% 76%) 50%, 
+    hsl(255 100% 66%) 100%
   );
   background-size: 200% auto;
   animation: blueShimmer 3s linear infinite;
@@ -183,13 +184,13 @@
   font-family: var(--font-sans), system-ui, sans-serif;
 }
 
-/* Blue gradient text */
+/* Monad gradient text (purple to cyan) */
 .text-blue {
   background: linear-gradient(135deg, 
-    hsl(210 60% 65%) 0%, 
-    hsl(210 80% 75%) 30%,
-    hsl(210 60% 60%) 60%,
-    hsl(210 50% 50%) 100%
+    hsl(255 100% 66%) 0%, 
+    hsl(255 100% 76%) 30%,
+    hsl(193 100% 76%) 60%,
+    hsl(255 80% 60%) 100%
   );
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -210,8 +211,8 @@
   height: 2px;
   background: linear-gradient(90deg, 
     transparent 0%, 
-    hsl(210 60% 60%) 20%, 
-    hsl(210 60% 60%) 80%, 
+    hsl(255 100% 66%) 20%, 
+    hsl(255 100% 66%) 80%, 
     transparent 100%
   );
 }
@@ -226,7 +227,7 @@
   position: absolute;
   width: 24px;
   height: 24px;
-  border-color: hsl(210 60% 40%);
+  border-color: hsl(255 100% 60%);
   border-style: solid;
 }
 
@@ -245,10 +246,10 @@
 /* Card styling */
 .deco-card {
   background: linear-gradient(135deg, 
-    hsl(220 18% 11%) 0%, 
-    hsl(220 20% 9%) 100%
+    hsl(255 40% 10%) 0%, 
+    hsl(255 51% 8%) 100%
   );
-  border: 1px solid hsl(210 60% 25%);
+  border: 1px solid hsl(255 100% 50% / 0.3);
   position: relative;
 }
 
@@ -259,7 +260,7 @@
   left: 6px;
   right: 6px;
   bottom: 6px;
-  border: 1px solid hsl(210 60% 20%);
+  border: 1px solid hsl(255 100% 50% / 0.2);
   pointer-events: none;
 }
 
@@ -268,30 +269,30 @@
   background: 
     repeating-conic-gradient(
       from 0deg at 50% 50%,
-      hsl(220 20% 8%) 0deg 10deg,
-      hsl(220 18% 9%) 10deg 20deg
+      hsl(255 51% 7%) 0deg 10deg,
+      hsl(255 40% 9%) 10deg 20deg
     );
 }
 
 /* Geometric pattern overlay */
 .geo-pattern {
   background-image: 
-    linear-gradient(30deg, hsl(210 60% 20% / 0.05) 12%, transparent 12.5%, transparent 87%, hsl(210 60% 20% / 0.05) 87.5%, hsl(210 60% 20% / 0.05)),
-    linear-gradient(150deg, hsl(210 60% 20% / 0.05) 12%, transparent 12.5%, transparent 87%, hsl(210 60% 20% / 0.05) 87.5%, hsl(210 60% 20% / 0.05)),
-    linear-gradient(30deg, hsl(210 60% 20% / 0.05) 12%, transparent 12.5%, transparent 87%, hsl(210 60% 20% / 0.05) 87.5%, hsl(210 60% 20% / 0.05)),
-    linear-gradient(150deg, hsl(210 60% 20% / 0.05) 12%, transparent 12.5%, transparent 87%, hsl(210 60% 20% / 0.05) 87.5%, hsl(210 60% 20% / 0.05)),
-    linear-gradient(60deg, hsl(210 60% 20% / 0.08) 25%, transparent 25.5%, transparent 75%, hsl(210 60% 20% / 0.08) 75%, hsl(210 60% 20% / 0.08)),
-    linear-gradient(60deg, hsl(210 60% 20% / 0.08) 25%, transparent 25.5%, transparent 75%, hsl(210 60% 20% / 0.08) 75%, hsl(210 60% 20% / 0.08));
+    linear-gradient(30deg, hsl(255 100% 60% / 0.05) 12%, transparent 12.5%, transparent 87%, hsl(255 100% 60% / 0.05) 87.5%, hsl(255 100% 60% / 0.05)),
+    linear-gradient(150deg, hsl(255 100% 60% / 0.05) 12%, transparent 12.5%, transparent 87%, hsl(255 100% 60% / 0.05) 87.5%, hsl(255 100% 60% / 0.05)),
+    linear-gradient(30deg, hsl(255 100% 60% / 0.05) 12%, transparent 12.5%, transparent 87%, hsl(255 100% 60% / 0.05) 87.5%, hsl(255 100% 60% / 0.05)),
+    linear-gradient(150deg, hsl(255 100% 60% / 0.05) 12%, transparent 12.5%, transparent 87%, hsl(255 100% 60% / 0.05) 87.5%, hsl(255 100% 60% / 0.05)),
+    linear-gradient(60deg, hsl(193 100% 76% / 0.06) 25%, transparent 25.5%, transparent 75%, hsl(193 100% 76% / 0.06) 75%, hsl(193 100% 76% / 0.06)),
+    linear-gradient(60deg, hsl(193 100% 76% / 0.06) 25%, transparent 25.5%, transparent 75%, hsl(193 100% 76% / 0.06) 75%, hsl(193 100% 76% / 0.06));
   background-size: 80px 140px;
   background-position: 0 0, 0 0, 40px 70px, 40px 70px, 0 0, 40px 70px;
 }
 
-/* Hero gradient */
+/* Hero gradient - Monad purple/cyan */
 .hero-gradient {
   background: 
-    radial-gradient(ellipse at 30% 20%, hsl(210 60% 20% / 0.15) 0%, transparent 50%),
-    radial-gradient(ellipse at 70% 80%, hsl(173 58% 20% / 0.1) 0%, transparent 50%),
-    linear-gradient(180deg, hsl(220 20% 6%) 0%, hsl(220 20% 10%) 50%, hsl(220 18% 8%) 100%);
+    radial-gradient(ellipse at 30% 20%, hsl(255 100% 60% / 0.15) 0%, transparent 50%),
+    radial-gradient(ellipse at 70% 80%, hsl(193 100% 76% / 0.1) 0%, transparent 50%),
+    linear-gradient(180deg, hsl(255 51% 5%) 0%, hsl(255 51% 10%) 50%, hsl(255 40% 8%) 100%);
 }
 
 /* Stepped decorative line */
@@ -309,24 +310,24 @@
   height: 4px;
   background: linear-gradient(90deg,
     transparent 0%,
-    hsl(210 60% 40%) 10%,
-    hsl(210 60% 40%) 15%,
+    hsl(255 100% 50%) 10%,
+    hsl(255 100% 50%) 15%,
     transparent 15%,
     transparent 25%,
-    hsl(210 60% 40%) 25%,
-    hsl(210 60% 40%) 35%,
+    hsl(255 100% 50%) 25%,
+    hsl(255 100% 50%) 35%,
     transparent 35%,
     transparent 40%,
-    hsl(210 60% 60%) 40%,
-    hsl(210 60% 60%) 60%,
+    hsl(255 100% 66%) 40%,
+    hsl(255 100% 66%) 60%,
     transparent 60%,
     transparent 65%,
-    hsl(210 60% 40%) 65%,
-    hsl(210 60% 40%) 75%,
+    hsl(255 100% 50%) 65%,
+    hsl(255 100% 50%) 75%,
     transparent 75%,
     transparent 85%,
-    hsl(210 60% 40%) 85%,
-    hsl(210 60% 40%) 90%,
+    hsl(255 100% 50%) 85%,
+    hsl(255 100% 50%) 90%,
     transparent 100%
   );
 }
@@ -356,7 +357,7 @@
   left: 50%;
   width: 200%;
   height: 200%;
-  background: radial-gradient(circle, rgba(96, 165, 250, 0.2) 0%, transparent 60%);
+  background: radial-gradient(circle, rgba(110, 84, 255, 0.25) 0%, transparent 60%);
   transform: translate(-50%, -50%) scale(0);
   transition: transform 0.3s ease-out;
 }
@@ -372,9 +373,9 @@
 
 /* Minimap styles */
 .minimap-container {
-  background: linear-gradient(135deg, hsl(220 20% 8%) 0%, hsl(220 18% 6%) 100%);
-  border: 1px solid hsl(210 60% 30%);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5), inset 0 1px 0 hsl(210 60% 25% / 0.2);
+  background: linear-gradient(135deg, hsl(255 51% 7%) 0%, hsl(255 51% 5%) 100%);
+  border: 1px solid hsl(255 100% 50% / 0.4);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5), inset 0 1px 0 hsl(255 100% 50% / 0.2);
 }
 
 /* Building hover effects */
@@ -390,11 +391,11 @@
 /* Stats bar styling */
 .stats-bar {
   background: linear-gradient(90deg, 
-    hsl(220 18% 11%) 0%, 
-    hsl(220 15% 13%) 50%, 
-    hsl(220 18% 11%) 100%
+    hsl(255 40% 10%) 0%, 
+    hsl(255 35% 12%) 50%, 
+    hsl(255 40% 10%) 100%
   );
-  border-bottom: 1px solid hsl(210 60% 20%);
+  border-bottom: 1px solid hsl(255 100% 50% / 0.25);
 }
 
 /* Zone colors */
@@ -412,9 +413,9 @@
 
 /* Glass panel styling */
 .glass-panel {
-  background: rgba(15, 18, 25, 0.9);
+  background: rgba(14, 9, 28, 0.9);
   backdrop-filter: blur(12px);
-  border: 1px solid hsl(210 60% 25%);
+  border: 1px solid hsl(255 100% 50% / 0.3);
 }
 
 /* Divider */
@@ -422,9 +423,9 @@
   height: 1px;
   background: linear-gradient(90deg,
     transparent 0%,
-    hsl(210 60% 30%) 20%,
-    hsl(210 60% 60%) 50%,
-    hsl(210 60% 30%) 80%,
+    hsl(255 100% 50% / 0.5) 20%,
+    hsl(255 100% 66%) 50%,
+    hsl(255 100% 50% / 0.5) 80%,
     transparent 100%
   );
 }
@@ -432,8 +433,8 @@
 /* Selection highlight */
 .selected-tile {
   box-shadow: 
-    0 0 0 2px hsl(210 60% 60%),
-    0 0 20px rgba(96, 165, 250, 0.4);
+    0 0 0 2px hsl(255 100% 66%),
+    0 0 20px rgba(110, 84, 255, 0.4);
 }
 
 /* Sidebar item hover */
@@ -450,7 +451,7 @@
   transform: translateY(-50%);
   width: 3px;
   height: 0;
-  background: hsl(210 60% 60%);
+  background: hsl(255 100% 66%);
   transition: height 0.2s ease;
 }
 
@@ -472,7 +473,7 @@
   position: absolute;
   width: 16px;
   height: 16px;
-  border-color: hsl(210 60% 45%);
+  border-color: hsl(255 100% 60%);
   border-style: solid;
 }
 
@@ -491,26 +492,26 @@
 /* Input styling */
 input[type="text"],
 input[type="number"] {
-  background: hsl(220 18% 8%);
-  border: 1px solid hsl(210 60% 25%);
+  background: hsl(255 40% 8%);
+  border: 1px solid hsl(255 100% 50% / 0.3);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 input[type="text"]:focus,
 input[type="number"]:focus {
-  border-color: hsl(210 60% 60%);
-  box-shadow: 0 0 0 2px hsl(210 60% 60% / 0.2);
+  border-color: hsl(255 100% 66%);
+  box-shadow: 0 0 0 2px hsl(255 100% 66% / 0.2);
   outline: none;
 }
 
 /* Custom checkbox/switch styling */
 [role="switch"][data-state="checked"] {
-  background: linear-gradient(135deg, hsl(210 60% 45%) 0%, hsl(210 60% 65%) 100%);
+  background: linear-gradient(135deg, hsl(255 100% 55%) 0%, hsl(255 100% 70%) 100%);
 }
 
 /* Progress bar styling */
 [role="progressbar"] > div {
-  background: linear-gradient(90deg, hsl(210 60% 40%) 0%, hsl(210 60% 65%) 100%);
+  background: linear-gradient(90deg, hsl(255 100% 50%) 0%, hsl(255 100% 66%) 100%);
 }
 
 /* Mobile-specific styles */

@@ -2,6 +2,7 @@
 
 import React, { useState, useRef } from 'react';
 import { GameProvider } from '@/context/GameContext';
+import { MonadProvider } from '@/context/MonadContext';
 import { MultiplayerContextProvider } from '@/context/MultiplayerContext';
 import Game from '@/components/Game';
 import { CoopModal } from '@/components/multiplayer/CoopModal';
@@ -113,11 +114,13 @@ export default function CoopPage() {
   if (showGame) {
     return (
       <MultiplayerContextProvider>
-        <GameProvider startFresh={startFreshGame}>
-          <main className="h-screen w-screen overflow-hidden">
-            <Game onExit={handleExitGame} />
-          </main>
-        </GameProvider>
+        <MonadProvider>
+          <GameProvider startFresh={startFreshGame}>
+            <main className="h-screen w-screen overflow-hidden">
+              <Game onExit={handleExitGame} />
+            </main>
+          </GameProvider>
+        </MonadProvider>
       </MultiplayerContextProvider>
     );
   }

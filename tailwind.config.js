@@ -9,6 +9,15 @@ module.exports = {
   theme: {
     extend: {
       colors: {
+        monad: {
+          navy: "#0E091C",
+          purple: "#6E54FF",
+          "purple-light": "#DDD7FE",
+          cyan: "#85E6FF",
+          "light-blue": "#B9E3F9",
+          pink: "#FF8EE4",
+          orange: "#FFAE45",
+        },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",

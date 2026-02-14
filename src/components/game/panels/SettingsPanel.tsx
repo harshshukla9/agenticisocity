@@ -12,6 +12,7 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { SpriteTestPanel } from './SpriteTestPanel';
+import { AgentSkillLink } from '@/components/AgentSkillLink';
 import { SavedCityMeta } from '@/types/game';
 import { LocaleSelector } from 'gt-next';
 
@@ -594,6 +595,9 @@ export function SettingsPanel() {
           
           <div>
             <div className="text-[10px] text-muted-foreground uppercase tracking-wider mb-3">{m(UI_LABELS.developerTools)}</div>
+            <div className="mb-2">
+              <AgentSkillLink variant="button" className="w-full justify-center" />
+            </div>
             <Button
               variant="outline"
               className="w-full"

@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { GameProvider } from '@/context/GameContext';
+import { MonadProvider } from '@/context/MonadContext';
 import { MultiplayerContextProvider } from '@/context/MultiplayerContext';
 import Game from '@/components/Game';
 import { CoopModal } from '@/components/multiplayer/CoopModal';
@@ -11,6 +12,7 @@ import { getSpritePack, getSpriteCoords, DEFAULT_SPRITE_PACK_ID } from '@/lib/re
 import { SavedCityMeta, GameState } from '@/types/game';
 import { decompressFromUTF16, compressToUTF16 } from 'lz-string';
 import { LanguageSelector } from '@/components/ui/LanguageSelector';
+import { AgentSkillLink } from '@/components/AgentSkillLink';
 import { T } from 'gt-next';
 import { Users, X } from 'lucide-react';
 
@@ -445,7 +447,7 @@ export default function HomePage() {
 
   if (isChecking) {
     return (
-      <main className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 flex items-center justify-center">
+      <main className="min-h-screen bg-gradient-to-br from-monad-navy via-[#1a1430] to-monad-navy flex items-center justify-center">
         <div className="text-white/60"><T>Loading...</T></div>
       </main>
     );
@@ -461,9 +463,11 @@ export default function HomePage() {
     // Always wrap in MultiplayerContextProvider so players can invite others from within the game
     return (
       <MultiplayerContextProvider>
-        <GameProvider startFresh={startFreshGame}>
-          {gameContent}
-        </GameProvider>
+        <MonadProvider>
+          <GameProvider startFresh={startFreshGame}>
+            {gameContent}
+          </GameProvider>
+        </MonadProvider>
       </MultiplayerContextProvider>
     );
   }
@@ -472,7 +476,7 @@ export default function HomePage() {
   if (isMobile) {
     return (
       <MultiplayerContextProvider>
-        <main className="h-[100dvh] max-h-[100dvh] bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 flex flex-col items-center px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] overflow-y-auto">
+        <main className="h-[100dvh] max-h-[100dvh] bg-gradient-to-br from-monad-navy via-[#1a1430] to-monad-navy flex flex-col items-center px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] overflow-y-auto">
           {/* Spacer to push content down slightly from top */}
           <div className="flex-shrink-0 h-4 sm:h-8" />
           
@@ -525,6 +529,9 @@ export default function HomePage() {
             >
               <T>Load Example</T>
             </Button>
+            <div className="w-full">
+              <AgentSkillLink variant="box" className="w-full" />
+            </div>
             <div className="flex items-start justify-between w-full">
               <div className="flex flex-col">
                 <a
@@ -588,7 +595,7 @@ export default function HomePage() {
   // Desktop landing page
   return (
     <MultiplayerContextProvider>
-      <main className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 flex items-center justify-center p-8">
+      <main className="min-h-screen bg-gradient-to-br from-monad-navy via-[#1a1430] to-monad-navy flex items-center justify-center p-8">
         <div className="max-w-7xl w-full grid lg:grid-cols-2 gap-16 items-center">
           
           {/* Left - Title and Start Button */}
@@ -632,6 +639,9 @@ export default function HomePage() {
               >
                 <T>Load Example</T>
               </Button>
+              <div className="w-64">
+                <AgentSkillLink variant="box" className="w-full" />
+              </div>
               <div className="flex items-start justify-between w-64">
                 <div className="flex flex-col">
                   <a

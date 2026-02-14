@@ -36,6 +36,7 @@ import {
   setActiveSpritePack,
   SpritePack,
 } from '@/lib/renderConfig';
+import { useMonadOptional } from '@/context/MonadContext';
 
 const STORAGE_KEY = 'isocity-game-state';
 const SAVED_CITY_STORAGE_KEY = 'isocity-saved-city'; // For restoring after viewing shared city
@@ -646,6 +647,7 @@ function deleteCityState(cityId: string): void {
 }
 
 export function GameProvider({ children, startFresh = false }: { children: React.ReactNode; startFresh?: boolean }) {
+  const monad = useMonadOptional();
   // Start with a default state, we'll load from localStorage after mount (unless startFresh is true)
   const [state, setState] = useState<GameState>(() => createInitialGameState(DEFAULT_GRID_SIZE, 'IsoCity'));
   
@@ -874,7 +876,18 @@ export function GameProvider({ children, startFresh = false }: { children: React
     // For multiplayer broadcast, we need to capture the tool synchronously
     // before React batches the setState. We read from the latest state ref.
     const currentTool = latestStateRef.current.selectedTool;
-    
+    const useMon = monad?.useMonPayments ?? false;
+    const costMon = useMon
+      ? monad!.getActionCostMon(
+          currentTool === 'bulldoze'
+            ? 'bulldoze'
+            : currentTool === 'subway'
+              ? 'subway'
+              : 'place',
+          currentTool
+        )
+      : 0;
+
     setState((prev) => {
       const tool = prev.selectedTool;
       if (tool === 'select') return prev;
@@ -884,7 +897,12 @@ export function GameProvider({ children, startFresh = false }: { children: React
       const tile = prev.grid[y]?.[x];
 
       if (!tile) return prev;
-      if (cost > 0 && prev.stats.money < cost) return prev;
+
+      if (useMon) {
+        if (costMon > 0 && !monad!.canAfford(costMon)) return prev;
+      } else {
+        if (cost > 0 && prev.stats.money < cost) return prev;
+      }
 
       // Prevent wasted spend if nothing would change
       if (tool === 'bulldoze' && tile.building.type === 'grass' && tile.zone === 'none') {
@@ -906,8 +924,8 @@ export function GameProvider({ children, startFresh = false }: { children: React
         
         const nextState = placeSubway(prev, x, y);
         if (nextState === prev) return prev;
-        
-        return {
+        if (useMon && costMon > 0 && !monad!.deductMon(costMon)) return prev;
+        return useMon ? nextState : {
           ...nextState,
           stats: { ...nextState.stats, money: nextState.stats.money - cost },
         };
@@ -922,8 +940,8 @@ export function GameProvider({ children, startFresh = false }: { children: React
         
         const nextState = placeWaterTerraform(prev, x, y);
         if (nextState === prev) return prev;
-        
-        return {
+        if (useMon && costMon > 0 && !monad!.deductMon(costMon)) return prev;
+        return useMon ? nextState : {
           ...nextState,
           stats: { ...nextState.stats, money: nextState.stats.money - cost },
         };
@@ -936,8 +954,8 @@ export function GameProvider({ children, startFresh = false }: { children: React
         
         const nextState = placeLandTerraform(prev, x, y);
         if (nextState === prev) return prev;
-        
-        return {
+        if (useMon && costMon > 0 && !monad!.deductMon(costMon)) return prev;
+        return useMon ? nextState : {
           ...nextState,
           stats: { ...nextState.stats, money: nextState.stats.money - cost },
         };
@@ -957,13 +975,16 @@ export function GameProvider({ children, startFresh = false }: { children: React
 
       if (nextState === prev) return prev;
 
+      if (useMon) {
+        if (costMon > 0 && !monad!.deductMon(costMon)) return prev;
+        return nextState;
+      }
       if (cost > 0) {
         nextState = {
           ...nextState,
           stats: { ...nextState.stats, money: nextState.stats.money - cost },
         };
       }
-
       return nextState;
     });
     

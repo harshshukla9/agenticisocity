@@ -28,6 +28,7 @@ const UI_LABELS = {
   statistics: msg('Statistics'),
   advisors: msg('Advisors'),
   settings: msg('Settings'),
+  monad: msg('MON Payments'),
 };
 import {
   BudgetIcon,
@@ -40,6 +41,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { openCommandMenu } from '@/components/ui/CommandMenu';
 import { Users } from 'lucide-react';
 import { ShareModal } from '@/components/multiplayer/ShareModal';
+import { useMonadOptional } from '@/context/MonadContext';
 import { useMultiplayerOptional } from '@/context/MultiplayerContext';
 import {
   Dialog,
@@ -466,6 +468,7 @@ function ExitDialog({
 export const Sidebar = React.memo(function Sidebar({ onExit }: { onExit?: () => void }) {
   const { state, setTool, setActivePanel, saveCity, expandCity, shrinkCity } = useGame();
   const { selectedTool, stats, activePanel } = state;
+  const monad = useMonadOptional();
   const [showExitDialog, setShowExitDialog] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const multiplayer = useMultiplayerOptional();
@@ -703,12 +706,13 @@ export const Sidebar = React.memo(function Sidebar({ onExit }: { onExit?: () => 
       </ScrollArea>
       
       <div className="border-t border-sidebar-border p-2">
-        <div className="grid grid-cols-4 gap-1">
+        <div className={`grid gap-1 ${monad ? 'grid-cols-5' : 'grid-cols-4'}`}>
           {[
             { panel: 'budget' as const, icon: <BudgetIcon size={16} />, labelKey: 'budget' as const },
             { panel: 'statistics' as const, icon: <ChartIcon size={16} />, labelKey: 'statistics' as const },
             { panel: 'advisors' as const, icon: <AdvisorIcon size={16} />, labelKey: 'advisors' as const },
             { panel: 'settings' as const, icon: <SettingsIcon size={16} />, labelKey: 'settings' as const },
+            ...(monad ? [{ panel: 'monad' as const, icon: <span className="text-amber-400 font-bold text-sm">MON</span>, labelKey: 'monad' as const }] : []),
           ].map(({ panel, icon, labelKey }) => (
             <Button
               key={panel}

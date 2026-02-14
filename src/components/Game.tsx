@@ -32,8 +32,11 @@ import {
   SettingsPanel,
   AdvisorsPanel,
 } from '@/components/game/panels';
+import { MonadPayPanel } from '@/components/game/panels/MonadPayPanel';
+import { useMonadOptional } from '@/context/MonadContext';
 import { MiniMap } from '@/components/game/MiniMap';
 import { TopBar, StatsPanel } from '@/components/game/TopBar';
+import { AgentActivityPanel } from '@/components/game/AgentActivityPanel';
 import { CanvasIsometricGrid } from '@/components/game/CanvasIsometricGrid';
 
 // Cargo type names for notifications
@@ -43,6 +46,7 @@ export default function Game({ onExit }: { onExit?: () => void }) {
   const gt = useGT();
   const m = useMessages();
   const { state, setTool, setActivePanel, addMoney, addNotification, setSpeed } = useGame();
+  const monad = useMonadOptional();
   const [overlayMode, setOverlayMode] = useState<OverlayMode>('none');
   const [selectedTile, setSelectedTile] = useState<{ x: number; y: number } | null>(null);
   const [navigationTarget, setNavigationTarget] = useState<{ x: number; y: number } | null>(null);
@@ -392,11 +396,19 @@ export default function Game({ onExit }: { onExit?: () => void }) {
             )}
           </div>
         </div>
+
+        <AgentActivityPanel />
         
         {state.activePanel === 'budget' && <BudgetPanel />}
         {state.activePanel === 'statistics' && <StatisticsPanel />}
         {state.activePanel === 'advisors' && <AdvisorsPanel />}
         {state.activePanel === 'settings' && <SettingsPanel />}
+        {monad && state.activePanel === 'monad' && (
+          <MonadPayPanel
+            open={true}
+            onOpenChange={() => setActivePanel('none')}
+          />
+        )}
         
         <VinnieDialog open={showVinnieDialog} onOpenChange={setShowVinnieDialog} />
         <CommandMenu />

@@ -31,12 +31,14 @@
     "gt-next": "^6.12.3",
     "lucide-react": "^0.453.0",
     "lz-string": "^1.5.0",
+    "mongodb": "^7.1.0",
     "next": "^16.1.1",
     "react": "^19.2.1",
     "react-device-detect": "^2.2.3",
     "react-dom": "^19.2.1",
     "tailwind-merge": "^2.5.4",
-    "tailwindcss-animate": "^1.0.7"
+    "tailwindcss-animate": "^1.0.7",
+    "viem": "^2.45.3"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.1",

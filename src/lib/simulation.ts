@@ -25,8 +25,9 @@ import {
 import { generateCityName, generateWaterName } from './names';
 import { isMobile } from 'react-device-detect';
 
-// Default grid size for new games
-export const DEFAULT_GRID_SIZE = isMobile ? 50 : 70;
+// Default grid size for new games (server: 50, browser: 50 mobile / 70 desktop)
+export const DEFAULT_GRID_SIZE =
+  typeof window === 'undefined' ? 50 : isMobile ? 50 : 70;
 
 // Check if a factory_small at this position would render as a farm
 // This matches the deterministic logic in Game.tsx for farm variant selection
