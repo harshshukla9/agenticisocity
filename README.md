@@ -44,7 +44,7 @@ Made with [Cursor](https://cursor.com)
 -   Node.js (v18 or higher)
 -   npm or yarn
 
-### Installation
+### Installation   
 
 1.  **Clone the repository:**
     ```bash
