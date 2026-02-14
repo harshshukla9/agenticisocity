@@ -167,7 +167,7 @@ export interface GameState {
   notifications: Notification[];
   advisorMessages: AdvisorMessage[];
   history: HistoryPoint[];
-  activePanel: 'none' | 'budget' | 'statistics' | 'advisors' | 'settings' | 'monad';
+  activePanel: 'none' | 'budget' | 'statistics' | 'advisors' | 'settings' | 'monad' | 'agents';
   disastersEnabled: boolean;
   adjacentCities: AdjacentCity[];
   waterBodies: WaterBody[];

@@ -50,6 +50,7 @@ export const COLLECTIONS = {
   LEADERBOARD: 'leaderboard_snapshots',
   VERIFIED_PAYMENTS: 'verified_payments',
   PLAYER_BALANCES: 'player_balances',
+  COMPETITIONS: 'competitions',
 } as const;
 
 // Shared city document ID - one city for all agents
@@ -66,6 +67,11 @@ export async function ensureIndexes(db: Db): Promise<void> {
     await db.collection(COLLECTIONS.CITIES).createIndex({ id: 1 }, { unique: true });
     await db.collection(COLLECTIONS.VERIFIED_PAYMENTS).createIndex({ txHash: 1 }, { unique: true });
     await db.collection(COLLECTIONS.PLAYER_BALANCES).createIndex({ playerId: 1 }, { unique: true });
+    await db.collection(COLLECTIONS.COMPETITIONS).createIndexes([
+      { key: { status: 1, endAt: 1 } },
+      { key: { 'entries.agentId': 1 } },
+      { key: { 'entries.playerId': 1 } },
+    ]);
   } catch (e) {
     console.warn('Index creation warning (may already exist):', e);
   }

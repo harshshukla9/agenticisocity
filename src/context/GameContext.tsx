@@ -104,6 +104,10 @@ type GameContextValue = {
   loadSavedCity: (cityId: string) => boolean;
   deleteSavedCity: (cityId: string) => void;
   renameSavedCity: (cityId: string, newName: string) => void;
+  // View shared city (read-only, real-time from agents)
+  viewingSharedCity: boolean;
+  viewSharedCity: () => Promise<void>;
+  exitSharedCity: () => void;
 };
 
 const GameContext = createContext<GameContextValue | null>(null);
@@ -648,8 +652,8 @@ function deleteCityState(cityId: string): void {
 
 export function GameProvider({ children, startFresh = false }: { children: React.ReactNode; startFresh?: boolean }) {
   const monad = useMonadOptional();
-  // Start with a default state, we'll load from localStorage after mount (unless startFresh is true)
-  const [state, setState] = useState<GameState>(() => createInitialGameState(DEFAULT_GRID_SIZE, 'IsoCity'));
+  // Start with a default state, we'll load from shared city API after mount
+  const [state, setState] = useState<GameState>(() => createInitialGameState(DEFAULT_GRID_SIZE, 'Shared City'));
   
   const [hasExistingGame, setHasExistingGame] = useState(false);
   const [isStateReady, setIsStateReady] = useState(false);
@@ -657,6 +661,11 @@ export function GameProvider({ children, startFresh = false }: { children: React
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const skipNextSaveRef = useRef(false);
   const hasLoadedRef = useRef(false);
+  
+  // Shared city mode - always enabled for web users
+  const [sharedCityMode, setSharedCityMode] = useState(true);
+  const sharedCityModeRef = useRef(true);
+  sharedCityModeRef.current = sharedCityMode;
   
   // Callback for multiplayer action broadcast
   const placeCallbackRef = useRef<((args: { x: number; y: number; tool: Tool }) => void) | null>(null);
@@ -670,6 +679,77 @@ export function GameProvider({ children, startFresh = false }: { children: React
   
   // Saved cities state for multi-city save system
   const [savedCities, setSavedCities] = useState<SavedCityMeta[]>([]);
+
+  // View shared city mode (read-only real-time view of agent-built city)
+  const [viewingSharedCity, setViewingSharedCity] = useState(false);
+  const viewingSharedCityRef = useRef(false);
+  viewingSharedCityRef.current = viewingSharedCity;
+  const sharedCityPollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  
+  // Poll shared city for updates when in shared mode (keep in sync with agents/other players)
+  useEffect(() => {
+    if (!sharedCityMode) return;
+    if (viewingSharedCity) return; // Already polling in view mode
+    
+    const poll = async () => {
+      try {
+        const res = await fetch('/api/clawdb/shared-city');
+        const data = await res.json();
+        if (res.ok && data.state?.grid && data.state?.gridSize && data.state?.stats) {
+          // Only update if there are actual changes (avoid unnecessary re-renders)
+          const currentMoney = latestStateRef.current.stats.money;
+          const currentPop = latestStateRef.current.stats.population;
+          if (data.state.stats.money !== currentMoney || data.state.stats.population !== currentPop) {
+            console.log('🔄 Syncing shared city update from server');
+            // Apply state directly without logging (already logged in applySharedCityState)
+            const defaults = createInitialGameState(
+              (data.state.gridSize as number) || DEFAULT_GRID_SIZE,
+              (data.state.cityName as string) || 'Shared City'
+            );
+            const merged: GameState = {
+              ...defaults,
+              ...data.state,
+              speed: latestStateRef.current.speed, // Keep current speed
+              selectedTool: latestStateRef.current.selectedTool, // Keep current tool
+              activePanel: latestStateRef.current.activePanel, // Keep current panel
+              budget: (data.state.budget as GameState['budget']) || defaults.budget,
+              services: (data.state.services as GameState['services']) || defaults.services,
+              notifications: (data.state.notifications as GameState['notifications']) || [],
+              advisorMessages: (data.state.advisorMessages as GameState['advisorMessages']) || [],
+              history: (data.state.history as GameState['history']) || [],
+              adjacentCities: (data.state.adjacentCities as GameState['adjacentCities']) || [],
+              waterBodies: (data.state.waterBodies as GameState['waterBodies']) || [],
+              cities: (data.state.cities as GameState['cities']) || defaults.cities,
+              effectiveTaxRate: (data.state.effectiveTaxRate as number) ?? (data.state.taxRate as number) ?? 9,
+              disastersEnabled: latestStateRef.current.disastersEnabled,
+            };
+            if (merged.grid) {
+              for (let y = 0; y < merged.grid.length; y++) {
+                for (let x = 0; x < merged.grid[y].length; x++) {
+                  const cell = merged.grid[y]?.[x];
+                  if (cell?.building) {
+                    if (cell.building.constructionProgress === undefined) {
+                      cell.building.constructionProgress = 100;
+                    }
+                    if (cell.building.abandoned === undefined) {
+                      cell.building.abandoned = false;
+                    }
+                  }
+                }
+              }
+            }
+            skipNextSaveRef.current = true;
+            setState(merged);
+          }
+        }
+      } catch {
+        // Ignore poll errors
+      }
+    };
+    
+    const interval = setInterval(poll, 5000); // Poll every 5 seconds
+    return () => clearInterval(interval);
+  }, [sharedCityMode, viewingSharedCity]);
   
   // Load game state and sprite pack from localStorage on mount (client-side only)
   useEffect(() => {
@@ -683,28 +763,94 @@ export function GameProvider({ children, startFresh = false }: { children: React
     const savedDayNightMode = loadDayNightMode();
     setDayNightModeState(savedDayNightMode);
     
-    // Load saved cities index
+    // Load saved cities index (for save/load menu)
     const cities = loadSavedCitiesIndex();
     setSavedCities(cities);
     
-    // Load game state (unless startFresh is true - used for co-op to start with a new city)
-    if (!startFresh) {
-      const saved = loadGameState();
-      if (saved) {
-        skipNextSaveRef.current = true; // Set skip flag BEFORE updating state
-        setState(saved);
-        setHasExistingGame(true);
+      // In shared city mode, load from API instead of localStorage
+    if (sharedCityMode && !startFresh) {
+      console.log('🌍 Loading shared city from API...');
+      // Define apply function locally for this effect
+      const loadAndApplySharedCity = (sharedState: Record<string, unknown>) => {
+        console.log('🔄 Applying shared city state...');
+        const defaults = createInitialGameState(
+          (sharedState.gridSize as number) || DEFAULT_GRID_SIZE,
+          (sharedState.cityName as string) || 'Shared City'
+        );
+        const merged: GameState = {
+          ...defaults,
+          ...sharedState,
+          speed: 0,
+          selectedTool: 'select',
+          activePanel: 'none' as const,
+          budget: (sharedState.budget as GameState['budget']) || defaults.budget,
+          services: (sharedState.services as GameState['services']) || defaults.services,
+          notifications: (sharedState.notifications as GameState['notifications']) || [],
+          advisorMessages: (sharedState.advisorMessages as GameState['advisorMessages']) || [],
+          history: (sharedState.history as GameState['history']) || [],
+          adjacentCities: (sharedState.adjacentCities as GameState['adjacentCities']) || [],
+          waterBodies: (sharedState.waterBodies as GameState['waterBodies']) || [],
+          cities: (sharedState.cities as GameState['cities']) || defaults.cities,
+          effectiveTaxRate: (sharedState.effectiveTaxRate as number) ?? (sharedState.taxRate as number) ?? 9,
+          disastersEnabled: false,
+        };
+        if (merged.grid) {
+          for (let y = 0; y < merged.grid.length; y++) {
+            for (let x = 0; x < merged.grid[y].length; x++) {
+              const cell = merged.grid[y]?.[x];
+              if (cell?.building) {
+                if (cell.building.constructionProgress === undefined) {
+                  cell.building.constructionProgress = 100;
+                }
+                if (cell.building.abandoned === undefined) {
+                  cell.building.abandoned = false;
+                }
+              }
+            }
+          }
+        }
+        skipNextSaveRef.current = true;
+        setState(merged);
+      };
+      
+      fetch('/api/clawdb/shared-city')
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.state?.grid && data.state?.gridSize && data.state?.stats) {
+            console.log('✅ Loaded shared city from API');
+            loadAndApplySharedCity(data.state);
+            setHasExistingGame(true);
+          } else {
+            console.warn('⚠️ Shared city not found, using default state');
+            setHasExistingGame(false);
+          }
+          hasLoadedRef.current = true;
+          setIsStateReady(true);
+        })
+        .catch((e) => {
+          console.error('❌ Failed to load shared city:', e);
+          setHasExistingGame(false);
+          hasLoadedRef.current = true;
+          setIsStateReady(true);
+        });
+    } else {
+      // Local mode: load from localStorage
+      if (!startFresh) {
+        const saved = loadGameState();
+        if (saved) {
+          skipNextSaveRef.current = true;
+          setState(saved);
+          setHasExistingGame(true);
+        } else {
+          setHasExistingGame(false);
+        }
       } else {
         setHasExistingGame(false);
       }
-    } else {
-      setHasExistingGame(false);
+      hasLoadedRef.current = true;
+      setIsStateReady(true);
     }
-    // Mark as loaded immediately - the skipNextSaveRef will handle skipping the first save
-    hasLoadedRef.current = true;
-    // Mark state as ready - consumers should wait for this before using state
-    setIsStateReady(true);
-  }, [startFresh]);
+  }, [startFresh, sharedCityMode]);
   
   // Track the state that needs to be saved
   const lastSaveTimeRef = useRef<number>(0);
@@ -750,6 +896,12 @@ export function GameProvider({ children, startFresh = false }: { children: React
       // Set up interval to save every 5 seconds
       // PERF: Save operation is broken into chunks internally to avoid blocking
       saveIntervalRef.current = setInterval(() => {
+        // Don't save when viewing shared city (read-only)
+        if (viewingSharedCityRef.current) return;
+        
+        // Don't save to localStorage in shared city mode (saves go to API on each action)
+        if (sharedCityModeRef.current) return;
+
         // Don't save if we just loaded
         if (skipNextSaveRef.current) {
           skipNextSaveRef.current = false;
@@ -873,6 +1025,7 @@ export function GameProvider({ children, startFresh = false }: { children: React
   );
 
   const placeAtTile = useCallback((x: number, y: number, isRemote = false) => {
+    if (viewingSharedCityRef.current) return; // Read-only when viewing shared city
     // For multiplayer broadcast, we need to capture the tool synchronously
     // before React batches the setState. We read from the latest state ref.
     const currentTool = latestStateRef.current.selectedTool;
@@ -988,14 +1141,29 @@ export function GameProvider({ children, startFresh = false }: { children: React
       return nextState;
     });
     
+    // Send action to shared city API if in shared mode
+    if (sharedCityModeRef.current && !isRemote) {
+      fetch('/api/clawdb/shared-city/action', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: currentTool === 'bulldoze' ? 'bulldoze' : currentTool === 'subway' ? 'subway' : 'place',
+          tool: currentTool,
+          x,
+          y,
+        }),
+      }).catch((e) => console.error('Failed to sync action to shared city:', e));
+    }
+    
     // Broadcast to multiplayer if this is a local action (not remote)
     // We use the tool captured before setState since React 18 batches async
     if (!isRemote && currentTool !== 'select' && placeCallbackRef.current) {
       placeCallbackRef.current({ x, y, tool: currentTool });
     }
-  }, []);
+  }, [monad]);
 
   const upgradeServiceBuildingHandler = useCallback((x: number, y: number) => {
+    if (viewingSharedCityRef.current) return false; // Read-only when viewing shared city
     let upgradeSucceeded = false;
     setState((prev) => {
       const upgradedState = upgradeServiceBuilding(prev, x, y);
@@ -1010,6 +1178,7 @@ export function GameProvider({ children, startFresh = false }: { children: React
 
   // Called after a road/rail drag operation to create bridges for water crossings
   const finishTrackDrag = useCallback((pathTiles: { x: number; y: number }[], trackType: 'road' | 'rail', isRemote = false) => {
+    if (viewingSharedCityRef.current) return; // Read-only when viewing shared city
     setState((prev) => createBridgesOnPath(prev, pathTiles, trackType));
     
     // Broadcast to multiplayer if this is a local action (not remote)
@@ -1251,6 +1420,7 @@ export function GameProvider({ children, startFresh = false }: { children: React
 
   // Expand the city grid by 15 tiles on each side (30x30 total increase)
   const expandCity = useCallback(() => {
+    if (viewingSharedCityRef.current) return; // Read-only when viewing shared city
     setState((prev) => {
       const { grid: newGrid, newSize } = expandGrid(prev.grid, prev.gridSize, 15);
       
@@ -1341,6 +1511,7 @@ export function GameProvider({ children, startFresh = false }: { children: React
 
   // Shrink the city grid by 15 tiles on each side (30x30 total reduction)
   const shrinkCity = useCallback((): boolean => {
+    if (viewingSharedCityRef.current) return false; // Read-only when viewing shared city
     let success = false;
     setState((prev) => {
       const result = shrinkGrid(prev.grid, prev.gridSize, 15);
@@ -1498,6 +1669,157 @@ export function GameProvider({ children, startFresh = false }: { children: React
   const clearSavedCity = useCallback(() => {
     clearSavedCityStorage();
   }, []);
+
+  // Apply shared city state - merges the API response with defaults for any missing fields
+  const applySharedCityState = useCallback((sharedState: Record<string, unknown>) => {
+    console.log('🔄 Applying shared city state...');
+    
+    // Generate a fresh default state at the same grid size to fill in missing fields
+    const defaults = createInitialGameState(
+      (sharedState.gridSize as number) || DEFAULT_GRID_SIZE,
+      (sharedState.cityName as string) || 'Shared City'
+    );
+    
+    console.log('📦 Defaults generated for gridSize:', sharedState.gridSize);
+    
+    // Merge: shared state takes priority, defaults fill in anything missing
+    const merged: GameState = {
+      ...defaults,
+      ...sharedState,
+      // Always force these UI-specific values so the viewer works correctly
+      speed: 0, // Pause simulation - it's read-only
+      selectedTool: 'select',
+      activePanel: 'none' as const,
+      // Ensure essential complex fields fall back to defaults if missing from shared state
+      budget: (sharedState.budget as GameState['budget']) || defaults.budget,
+      services: (sharedState.services as GameState['services']) || defaults.services,
+      notifications: (sharedState.notifications as GameState['notifications']) || [],
+      advisorMessages: (sharedState.advisorMessages as GameState['advisorMessages']) || [],
+      history: (sharedState.history as GameState['history']) || [],
+      adjacentCities: (sharedState.adjacentCities as GameState['adjacentCities']) || [],
+      waterBodies: (sharedState.waterBodies as GameState['waterBodies']) || [],
+      cities: (sharedState.cities as GameState['cities']) || defaults.cities,
+      effectiveTaxRate: (sharedState.effectiveTaxRate as number) ?? (sharedState.taxRate as number) ?? 9,
+      disastersEnabled: false, // No disasters in view mode
+    };
+    
+    console.log('✅ Merged state:', {
+      hasGrid: !!merged.grid,
+      gridSize: merged.gridSize,
+      hasServices: !!merged.services,
+      servicesFromShared: !!sharedState.services,
+      servicesFromDefaults: !sharedState.services,
+      hasBudget: !!merged.budget,
+    });
+    
+    // Migrate building fields
+    if (merged.grid) {
+      for (let y = 0; y < merged.grid.length; y++) {
+        for (let x = 0; x < merged.grid[y].length; x++) {
+          const cell = merged.grid[y]?.[x];
+          if (cell?.building) {
+            if (cell.building.constructionProgress === undefined) {
+              cell.building.constructionProgress = 100;
+            }
+            if (cell.building.abandoned === undefined) {
+              cell.building.abandoned = false;
+            }
+          }
+        }
+      }
+    }
+    
+    console.log('🎨 Setting state with gameVersion:', (state.gameVersion ?? 0) + 1);
+    
+    skipNextSaveRef.current = true;
+    setState((prev) => ({
+      ...merged,
+      gameVersion: (prev.gameVersion ?? 0) + 1,
+    }));
+  }, [state.gameVersion]);
+
+  // View shared city (real-time read-only from agents)
+  const viewSharedCity = useCallback(async () => {
+    saveCityForRestore(state);
+    try {
+      const res = await fetch('/api/clawdb/shared-city');
+      const data = await res.json();
+      if (!res.ok) {
+        addNotification('Shared City Unavailable', data.error ?? 'Could not load shared city', '⚠️');
+        return;
+      }
+      const sharedState = data.state;
+      
+      // Debug logging
+      console.log('📥 Shared city data received:', {
+        hasGrid: !!sharedState?.grid,
+        gridSize: sharedState?.gridSize,
+        hasServices: !!sharedState?.services,
+        hasBudget: !!sharedState?.budget,
+        population: sharedState?.stats?.population,
+        money: sharedState?.stats?.money,
+        stateKeys: sharedState ? Object.keys(sharedState) : [],
+      });
+      
+      if (sharedState?.grid && sharedState?.gridSize && sharedState?.stats) {
+        // Count non-grass buildings
+        let buildingCount = 0;
+        if (sharedState.grid && Array.isArray(sharedState.grid)) {
+          for (let y = 0; y < sharedState.grid.length; y++) {
+            for (let x = 0; x < (sharedState.grid[y]?.length || 0); x++) {
+              const tile = sharedState.grid[y]?.[x];
+              if (tile?.building && tile.building.type !== 'grass' && tile.building.type !== 'water') {
+                buildingCount++;
+              }
+            }
+          }
+        }
+        console.log('🏗️ Buildings in shared city:', buildingCount);
+        
+        applySharedCityState(sharedState);
+        setViewingSharedCity(true);
+        addNotification('Viewing Shared City', `${buildingCount} buildings placed by agents`, '🌍');
+      } else {
+        addNotification('Shared City Unavailable', 'Shared city has no data yet', '⚠️');
+      }
+    } catch (e) {
+      console.error('Failed to fetch shared city:', e);
+      addNotification('Shared City Error', 'Failed to fetch shared city', '⚠️');
+    }
+  }, [state, applySharedCityState, addNotification]);
+
+  // Exit shared city view and restore local city
+  const exitSharedCity = useCallback(() => {
+    if (sharedCityPollRef.current) {
+      clearInterval(sharedCityPollRef.current);
+      sharedCityPollRef.current = null;
+    }
+    setViewingSharedCity(false);
+    restoreSavedCity();
+  }, [restoreSavedCity]);
+
+  // Poll shared city when in view mode
+  useEffect(() => {
+    if (!viewingSharedCity) return;
+    const poll = async () => {
+      try {
+        const res = await fetch('/api/clawdb/shared-city');
+        const data = await res.json();
+        if (res.ok && data.state?.grid && data.state?.gridSize && data.state?.stats) {
+          applySharedCityState(data.state);
+        }
+      } catch {
+        // Ignore poll errors
+      }
+    };
+    sharedCityPollRef.current = setInterval(poll, 3000);
+    return () => {
+      if (sharedCityPollRef.current) {
+        clearInterval(sharedCityPollRef.current);
+        sharedCityPollRef.current = null;
+      }
+    };
+  }, [viewingSharedCity, applySharedCityState]);
 
   // Save current city to the multi-save system
   const saveCity = useCallback(() => {
@@ -1696,6 +2018,10 @@ export function GameProvider({ children, startFresh = false }: { children: React
     loadSavedCity,
     deleteSavedCity,
     renameSavedCity,
+    // View shared city
+    viewingSharedCity,
+    viewSharedCity,
+    exitSharedCity,
   };
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;

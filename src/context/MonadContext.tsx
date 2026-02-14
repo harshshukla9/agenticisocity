@@ -40,6 +40,7 @@ type MonadContextValue = {
   setUseMonPayments: (v: boolean) => void;
   addMon: (amount: number) => void;
   deductMon: (amount: number) => boolean;
+  syncBalance: () => Promise<void>;
   getToolCostMon: (tool: Tool) => number;
   getActionCostMon: (
     type: 'place' | 'bulldoze' | 'subway' | 'upgrade',
@@ -100,6 +101,17 @@ export function MonadProvider({ children }: { children: React.ReactNode }) {
     setMonBalance((prev) => prev + amount);
   }, []);
 
+  const syncBalance = useCallback(async () => {
+    const pid = playerIdRef.current;
+    if (!pid) return;
+    try {
+      const r = await fetch(`/api/monad/balance?playerId=${encodeURIComponent(pid)}`);
+      const data = await r.json();
+      const b = data?.monBalance;
+      if (typeof b === 'number' && b >= 0) setMonBalance(b);
+    } catch {}
+  }, []);
+
   const deductMon = useCallback((amount: number): boolean => {
     if (amount <= 0) return true;
     let couldDeduct = false;
@@ -123,6 +135,7 @@ export function MonadProvider({ children }: { children: React.ReactNode }) {
     setUseMonPayments,
     addMon,
     deductMon,
+    syncBalance,
     getToolCostMon,
     getActionCostMon,
     canAfford,

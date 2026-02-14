@@ -21,6 +21,15 @@ export const ADMIN_WALLET = '0x09Fe5ac53e9aB96755Bd550bC8AeD6b3584F526A' as cons
 /** Starting MON balance (dummy/play money) */
 export const STARTING_MON_BALANCE = 1000;
 
+/** Competition entry fee (MON) - added to prize pool */
+export const COMPETITION_ENTRY_MON = 10;
+
+/** Competition duration (1 hour) */
+export const COMPETITION_DURATION_MS = 60 * 60 * 1000;
+
+/** Starting $ budget for agents and humans who enter competition */
+export const COMPETITION_STARTING_BUDGET = 50000;
+
 /** Conversion: dollar cost -> MON cost. $1 = 0.02 MON (50x reduction). Min 0.1 MON. */
 export function dollarToMon(dollarCost: number): number {
   if (dollarCost <= 0) return 0;

@@ -21,10 +21,9 @@ export async function GET() {
   const agents = db.collection(COLLECTIONS.AGENTS);
   const cities = db.collection(COLLECTIONS.CITIES);
 
-  const agentCount = await agents.countDocuments({ agentId: { $not: { $regex: /^test_/ } } });
+  const agentCount = await agents.countDocuments({});
   const [agg] = await agents
     .aggregate([
-      { $match: { agentId: { $not: { $regex: /^test_/ } } } },
       {
         $group: {
           _id: null,
@@ -36,7 +35,7 @@ export async function GET() {
     .toArray();
 
   const topAgents = await agents
-    .find({ agentId: { $not: { $regex: /^test_/ } } })
+    .find({})
     .sort({ 'stats.totalSpent': -1 })
     .limit(10)
     .project({ displayName: 1, 'stats.totalActions': 1, 'stats.totalSpent': 1 })

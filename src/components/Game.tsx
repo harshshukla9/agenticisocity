@@ -10,6 +10,7 @@ import { msg, useMessages, useGT } from 'gt-next';
 
 // Import shadcn components
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { Button } from '@/components/ui/button';
 import { useCheatCodes } from '@/hooks/useCheatCodes';
 import { VinnieDialog } from '@/components/VinnieDialog';
 import { CommandMenu } from '@/components/ui/CommandMenu';
@@ -19,7 +20,7 @@ import { useMultiplayerSync } from '@/hooks/useMultiplayerSync';
 import { useCopyRoomLink } from '@/hooks/useCopyRoomLink';
 import { useMultiplayerOptional } from '@/context/MultiplayerContext';
 import { ShareModal } from '@/components/multiplayer/ShareModal';
-import { Copy, Check } from 'lucide-react';
+import { Copy, Check, Globe, ArrowLeft } from 'lucide-react';
 
 // Import game components
 import { OverlayMode } from '@/components/game/types';
@@ -36,7 +37,7 @@ import { MonadPayPanel } from '@/components/game/panels/MonadPayPanel';
 import { useMonadOptional } from '@/context/MonadContext';
 import { MiniMap } from '@/components/game/MiniMap';
 import { TopBar, StatsPanel } from '@/components/game/TopBar';
-import { AgentActivityPanel } from '@/components/game/AgentActivityPanel';
+import { AgentActivityPanel, AgentActivityDialog } from '@/components/game/AgentActivityPanel';
 import { CanvasIsometricGrid } from '@/components/game/CanvasIsometricGrid';
 
 // Cargo type names for notifications
@@ -45,7 +46,7 @@ const CARGO_TYPE_NAMES = [msg('containers'), msg('bulk materials'), msg('oil')];
 export default function Game({ onExit }: { onExit?: () => void }) {
   const gt = useGT();
   const m = useMessages();
-  const { state, setTool, setActivePanel, addMoney, addNotification, setSpeed } = useGame();
+  const { state, setTool, setActivePanel, addMoney, addNotification, setSpeed, viewingSharedCity, exitSharedCity } = useGame();
   const monad = useMonadOptional();
   const [overlayMode, setOverlayMode] = useState<OverlayMode>('none');
   const [selectedTile, setSelectedTile] = useState<{ x: number; y: number } | null>(null);
@@ -265,6 +266,24 @@ export default function Game({ onExit }: { onExit?: () => void }) {
           
           {/* Main canvas area - fills remaining space, with padding for top/bottom bars */}
           <div className="flex-1 relative overflow-hidden" style={{ paddingTop: '72px', paddingBottom: '76px' }}>
+            {/* Hide banner since we're always in shared mode now */}
+            {viewingSharedCity && false && (
+              <div className="absolute top-2 left-2 z-20">
+                <div className="bg-amber-500/90 border border-amber-400 rounded-lg px-2 py-1.5 shadow-lg flex items-center gap-2">
+                  <Globe className="w-3.5 h-3.5 text-amber-900" />
+                  <span className="text-xs font-medium text-amber-950">Shared City</span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="shrink-0 h-6 text-[10px] px-2 border-amber-700/50 hover:bg-amber-600/20 text-amber-950"
+                    onClick={exitSharedCity}
+                  >
+                    <ArrowLeft className="w-2.5 h-2.5 mr-0.5" />
+                    Back
+                  </Button>
+                </div>
+              </div>
+            )}
             <CanvasIsometricGrid 
               overlayMode={overlayMode} 
               selectedTile={selectedTile} 
@@ -322,6 +341,9 @@ export default function Game({ onExit }: { onExit?: () => void }) {
           {state.activePanel === 'statistics' && <StatisticsPanel />}
           {state.activePanel === 'advisors' && <AdvisorsPanel />}
           {state.activePanel === 'settings' && <SettingsPanel />}
+          {state.activePanel === 'agents' && (
+            <AgentActivityDialog onClose={() => setActivePanel('none')} />
+          )}
           
           <VinnieDialog open={showVinnieDialog} onOpenChange={setShowVinnieDialog} />
           
@@ -347,6 +369,24 @@ export default function Game({ onExit }: { onExit?: () => void }) {
           <TopBar />
           <StatsPanel />
           <div className="flex-1 relative overflow-visible">
+            {/* Hide banner since we're always in shared mode now */}
+            {viewingSharedCity && false && (
+              <div className="absolute top-4 left-4 z-20">
+                <div className="bg-amber-500/90 border border-amber-400 rounded-lg px-3 py-2 shadow-lg flex items-center gap-3">
+                  <Globe className="w-4 h-4 text-amber-900" />
+                  <span className="text-sm font-medium text-amber-950">Viewing Shared City</span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="shrink-0 h-7 text-xs border-amber-700/50 hover:bg-amber-600/20 text-amber-950"
+                    onClick={exitSharedCity}
+                  >
+                    <ArrowLeft className="w-3 h-3 mr-1" />
+                    Back to My City
+                  </Button>
+                </div>
+              </div>
+            )}
             <CanvasIsometricGrid 
               overlayMode={overlayMode} 
               selectedTile={selectedTile} 
