@@ -16,6 +16,7 @@ export async function GET() {
       actionsByType: {},
       topAgents: [],
       sharedCity: null,
+      eventLog: [],
     });
   }
   const agents = db.collection(COLLECTIONS.AGENTS);
@@ -43,7 +44,7 @@ export async function GET() {
 
   const cityDoc = await cities.findOne(
     { id: SHARED_CITY_ID },
-    { projection: { 'stats.actionsByType': 1, 'stats.population': 1, 'stats.money': 1 } }
+    { projection: { 'stats.actionsByType': 1, 'stats.population': 1, 'stats.money': 1, eventLog: 1, updatedAt: 1 } }
   );
   const actionsByType = (cityDoc?.stats as { actionsByType?: Record<string, number> })?.actionsByType ?? {};
   const sharedCity = cityDoc
@@ -52,6 +53,7 @@ export async function GET() {
         cityMoney: (cityDoc.stats as { money?: number })?.money ?? 0,
       }
     : null;
+  const eventLog = (cityDoc as { eventLog?: unknown[] })?.eventLog ?? [];
 
   return NextResponse.json({
     agentCount,
@@ -65,5 +67,6 @@ export async function GET() {
       totalSpent: ((a as { stats?: { totalSpent?: number } }).stats?.totalSpent) ?? 0,
     })),
     sharedCity,
+    eventLog,
   });
 }

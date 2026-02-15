@@ -11,6 +11,7 @@ import {
   runSimulationTicks,
   getActionCost,
 } from '@/lib/clawdb/gameEngine';
+import { createCityEvent, MAX_EVENT_LOG_SIZE } from '@/lib/clawdb/eventLog';
 import { calculateActionEarnings } from '@/lib/clawdb/earnings';
 import { STARTING_MON_BALANCE } from '@/lib/monad/config';
 import type { Tool } from '@/types/game';
@@ -112,6 +113,8 @@ export async function POST(request: NextRequest) {
   const result = applyAction(state, engineAction, {
     chargeFromAgent: true,
     agentBudget: agent.budget,
+    agentId: agent.agentId,
+    agentDisplayName: agent.displayName,
   });
   if (!result.success) {
     return NextResponse.json({ success: false, error: result.error, budget: agent.budget }, { status: 400 });
@@ -122,6 +125,18 @@ export async function POST(request: NextRequest) {
   const actionEarned = calculateActionEarnings();
   const newBudget = agent.budget - actualCost + actionEarned;
 
+  const event = createCityEvent({
+    type: engineAction.type,
+    actor: 'agent',
+    actorId: agent.agentId,
+    actorDisplayName: agent.displayName,
+    tool: engineAction.type === 'place' ? engineAction.tool : undefined,
+    x: engineAction.x,
+    y: engineAction.y,
+    cost: actualCost,
+  });
+
+  // Use $push with $each and $slice (no $position) for better MongoDB compatibility
   await cities.updateOne(
     { id: SHARED_CITY_ID },
     {
@@ -131,8 +146,14 @@ export async function POST(request: NextRequest) {
         'stats.population': state.stats.population,
         'stats.money': state.stats.money,
       },
+      $push: {
+        eventLog: {
+          $each: [event],
+          $slice: -MAX_EVENT_LOG_SIZE, // Keep last N (negative = from end)
+        },
+      },
       $inc: { [`stats.actionsByType.${actionType}`]: 1 },
-    }
+    } as Record<string, unknown>
   );
   await db.collection(COLLECTIONS.AGENTS).updateOne(
     { agentId: agent.agentId },

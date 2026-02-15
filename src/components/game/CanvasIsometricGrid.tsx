@@ -263,6 +263,7 @@ export function CanvasIsometricGrid({ overlayMode, selectedTile, setSelectedTile
   // These are cleared at the start of each render frame with .length = 0
   type BuildingDrawItem = { screenX: number; screenY: number; tile: Tile; depth: number };
   type OverlayDrawItem = { screenX: number; screenY: number; tile: Tile };
+  type AgentMarkerItem = { screenX: number; screenY: number; tile: Tile };
   const renderQueuesRef = useRef({
     buildingQueue: [] as BuildingDrawItem[],
     waterQueue: [] as BuildingDrawItem[],
@@ -273,6 +274,7 @@ export function CanvasIsometricGrid({ overlayMode, selectedTile, setSelectedTile
     baseTileQueue: [] as BuildingDrawItem[],
     greenBaseTileQueue: [] as BuildingDrawItem[],
     overlayQueue: [] as OverlayDrawItem[],
+    agentMarkerQueue: [] as AgentMarkerItem[],
   });
 
   const worldStateRef = useRef<WorldRenderState>({
@@ -1043,6 +1045,7 @@ export function CanvasIsometricGrid({ overlayMode, selectedTile, setSelectedTile
     queues.baseTileQueue.length = 0;
     queues.greenBaseTileQueue.length = 0;
     queues.overlayQueue.length = 0;
+    queues.agentMarkerQueue.length = 0;
 
     const buildingQueue = queues.buildingQueue;
     const waterQueue = queues.waterQueue;
@@ -1053,6 +1056,7 @@ export function CanvasIsometricGrid({ overlayMode, selectedTile, setSelectedTile
     const baseTileQueue = queues.baseTileQueue;
     const greenBaseTileQueue = queues.greenBaseTileQueue;
     const overlayQueue = queues.overlayQueue;
+    const agentMarkerQueue = queues.agentMarkerQueue;
     
     // PERF: Insertion sort for nearly-sorted arrays (O(n) vs O(n log n) for .sort())
     // Since tiles are iterated in diagonal order, queues are already nearly sorted
@@ -1747,16 +1751,24 @@ export function CanvasIsometricGrid({ overlayMode, selectedTile, setSelectedTile
         }
         
         // For subway overlay, show ALL non-water tiles (valid placement areas + existing subway)
+        // For agents overlay, show tiles placed by an agent
         // For other overlays, show buildings only
         const showOverlay =
           overlayMode !== 'none' &&
           (overlayMode === 'subway' 
             ? tile.building.type !== 'water'  // For subway mode, show all non-water tiles
-            : (tile.building.type !== 'grass' &&
-               tile.building.type !== 'water' &&
-               tile.building.type !== 'road'));
+            : overlayMode === 'agents'
+              ? !!tile.placedByAgentId  // For agents mode, show tiles with agent attribution
+              : (tile.building.type !== 'grass' &&
+                 tile.building.type !== 'water' &&
+                 tile.building.type !== 'road'));
         if (showOverlay) {
           overlayQueue.push({ screenX, screenY, tile });
+        }
+        
+        // Collect tiles with agent attribution for marker badges (above building/road/zone)
+        if (tile.placedByAgentId) {
+          agentMarkerQueue.push({ screenX, screenY, tile });
         }
       }
     }
@@ -2012,6 +2024,65 @@ export function CanvasIsometricGrid({ overlayMode, selectedTile, setSelectedTile
           if (tile.building.bridgeType === 'suspension') {
             drawSuspensionBridgeOverlay(buildingsCtx, screenX, screenY, tile.building, zoom);
           }
+        }
+        
+        // Draw agent ownership markers (badge + name tag above tiles placed by AI agents)
+        for (let i = 0; i < agentMarkerQueue.length; i++) {
+          const { tile, screenX, screenY } = agentMarkerQueue[i];
+          const markerX = screenX + TILE_WIDTH / 2;
+          // Position marker well above the tile (higher for buildings)
+          const isBuilding = tile.building.type !== 'grass' && tile.building.type !== 'road' && tile.building.type !== 'water';
+          const markerY = screenY - (isBuilding ? 30 : 10);
+          const agentName = tile.placedByDisplayName || tile.placedByAgentId || 'Agent';
+          
+          buildingsCtx.save();
+          
+          // Draw name tag background
+          buildingsCtx.font = 'bold 9px sans-serif';
+          const textWidth = buildingsCtx.measureText(agentName).width;
+          const tagWidth = textWidth + 20; // 20px padding for icon + text
+          const tagHeight = 16;
+          const tagX = markerX - tagWidth / 2;
+          const tagY = markerY - tagHeight / 2;
+          
+          // Tag background with rounded corners
+          buildingsCtx.fillStyle = 'rgba(109, 40, 217, 0.9)'; // Purple
+          buildingsCtx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+          buildingsCtx.lineWidth = 1;
+          const r = 4;
+          buildingsCtx.beginPath();
+          buildingsCtx.moveTo(tagX + r, tagY);
+          buildingsCtx.lineTo(tagX + tagWidth - r, tagY);
+          buildingsCtx.arcTo(tagX + tagWidth, tagY, tagX + tagWidth, tagY + r, r);
+          buildingsCtx.lineTo(tagX + tagWidth, tagY + tagHeight - r);
+          buildingsCtx.arcTo(tagX + tagWidth, tagY + tagHeight, tagX + tagWidth - r, tagY + tagHeight, r);
+          buildingsCtx.lineTo(tagX + r, tagY + tagHeight);
+          buildingsCtx.arcTo(tagX, tagY + tagHeight, tagX, tagY + tagHeight - r, r);
+          buildingsCtx.lineTo(tagX, tagY + r);
+          buildingsCtx.arcTo(tagX, tagY, tagX + r, tagY, r);
+          buildingsCtx.closePath();
+          buildingsCtx.fill();
+          buildingsCtx.stroke();
+          
+          // Small triangle pointing down
+          buildingsCtx.fillStyle = 'rgba(109, 40, 217, 0.9)';
+          buildingsCtx.beginPath();
+          buildingsCtx.moveTo(markerX - 4, tagY + tagHeight);
+          buildingsCtx.lineTo(markerX + 4, tagY + tagHeight);
+          buildingsCtx.lineTo(markerX, tagY + tagHeight + 5);
+          buildingsCtx.closePath();
+          buildingsCtx.fill();
+          
+          // Robot icon + agent name text
+          buildingsCtx.fillStyle = '#ffffff';
+          buildingsCtx.textAlign = 'left';
+          buildingsCtx.textBaseline = 'middle';
+          buildingsCtx.font = '9px sans-serif';
+          buildingsCtx.fillText('\u{1F916}', tagX + 3, markerY + 0.5); // Robot emoji
+          buildingsCtx.font = 'bold 9px sans-serif';
+          buildingsCtx.fillText(agentName, tagX + 14, markerY);
+          
+          buildingsCtx.restore();
         }
         
         // NOTE: Recreation pedestrians are now drawn in the animation loop on the air canvas

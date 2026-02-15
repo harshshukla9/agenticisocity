@@ -2689,13 +2689,17 @@ function applyBuildingFootprint(
   return grid[originY][originX].building;
 }
 
+/** Optional agent attribution for shared city - who placed this tile */
+export type AgentPlacementInfo = { agentId: string; agentDisplayName?: string };
+
 // Place a building or zone
 export function placeBuilding(
   state: GameState,
   x: number,
   y: number,
   buildingType: BuildingType | null,
-  zone: ZoneType | null
+  zone: ZoneType | null,
+  agentInfo?: AgentPlacementInfo
 ): GameState {
   const tile = state.grid[y]?.[x];
   if (!tile) return state;
@@ -2768,6 +2772,10 @@ export function placeBuilding(
       }
       // Setting zone
       newGrid[y][x].zone = zone;
+      if (agentInfo) {
+        newGrid[y][x].placedByAgentId = agentInfo.agentId;
+        newGrid[y][x].placedByDisplayName = agentInfo.agentDisplayName;
+      }
     }
   } else if (buildingType) {
     const size = getBuildingSize(buildingType);
@@ -2788,6 +2796,14 @@ export function placeBuilding(
         return state; // Can't place here
       }
       applyBuildingFootprint(newGrid, x, y, buildingType, 'none', 1);
+      if (agentInfo) {
+        for (let dy = 0; dy < size.height; dy++) {
+          for (let dx = 0; dx < size.width; dx++) {
+            newGrid[y + dy][x + dx].placedByAgentId = agentInfo.agentId;
+            newGrid[y + dy][x + dx].placedByDisplayName = agentInfo.agentDisplayName;
+          }
+        }
+      }
       // Set flip for waterfront buildings to face the water
       if (shouldFlip) {
         newGrid[y][x].building.flipped = true;
@@ -2806,12 +2822,20 @@ export function placeBuilding(
       if (buildingType === 'rail' && tile.building.type === 'road') {
         // Placing rail on road: keep as road with rail overlay
         newGrid[y][x].hasRailOverlay = true;
+        if (agentInfo) {
+          newGrid[y][x].placedByAgentId = agentInfo.agentId;
+          newGrid[y][x].placedByDisplayName = agentInfo.agentDisplayName;
+        }
         // Don't change the building type - it stays as road
       } else if (buildingType === 'road' && tile.building.type === 'rail') {
         // Placing road on rail: convert to road with rail overlay
         newGrid[y][x].building = createBuilding('road');
         newGrid[y][x].hasRailOverlay = true;
         newGrid[y][x].zone = 'none';
+        if (agentInfo) {
+          newGrid[y][x].placedByAgentId = agentInfo.agentId;
+          newGrid[y][x].placedByDisplayName = agentInfo.agentDisplayName;
+        }
       } else if (buildingType === 'rail' && tile.hasRailOverlay) {
         // Already has rail overlay, do nothing
       } else if (buildingType === 'road' && tile.hasRailOverlay) {
@@ -2820,6 +2844,10 @@ export function placeBuilding(
         // Normal placement
         newGrid[y][x].building = createBuilding(buildingType);
         newGrid[y][x].zone = 'none';
+        if (agentInfo) {
+          newGrid[y][x].placedByAgentId = agentInfo.agentId;
+          newGrid[y][x].placedByDisplayName = agentInfo.agentDisplayName;
+        }
         // Clear rail overlay if placing non-combined building
         if (buildingType !== 'road') {
           newGrid[y][x].hasRailOverlay = false;
@@ -3049,7 +3077,12 @@ export function bulldozeTile(state: GameState, x: number, y: number): GameState 
 }
 
 // Place a subway line underground (doesn't affect surface buildings)
-export function placeSubway(state: GameState, x: number, y: number): GameState {
+export function placeSubway(
+  state: GameState,
+  x: number,
+  y: number,
+  agentInfo?: AgentPlacementInfo
+): GameState {
   const tile = state.grid[y]?.[x];
   if (!tile) return state;
   
@@ -3061,6 +3094,10 @@ export function placeSubway(state: GameState, x: number, y: number): GameState {
 
   const newGrid = state.grid.map(row => row.map(t => ({ ...t, building: { ...t.building } })));
   newGrid[y][x].hasSubway = true;
+  if (agentInfo) {
+    newGrid[y][x].placedByAgentId = agentInfo.agentId;
+    newGrid[y][x].placedByDisplayName = agentInfo.agentDisplayName;
+  }
 
   return { ...state, grid: newGrid };
 }

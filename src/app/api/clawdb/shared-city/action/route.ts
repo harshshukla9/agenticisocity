@@ -7,6 +7,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectToDatabase, COLLECTIONS, SHARED_CITY_ID } from '@/lib/clawdb/mongodb';
 import { applyAction, runSimulationTicks, getActionCost } from '@/lib/clawdb/gameEngine';
+import { createCityEvent, MAX_EVENT_LOG_SIZE } from '@/lib/clawdb/eventLog';
 import type { Tool } from '@/types/game';
 
 export async function POST(request: NextRequest) {
@@ -91,6 +92,16 @@ export async function POST(request: NextRequest) {
 
   state = runSimulationTicks(result.state, 2);
 
+  const event = createCityEvent({
+    type: engineAction.type,
+    actor: 'human',
+    tool: engineAction.type === 'place' ? engineAction.tool : undefined,
+    x: engineAction.x,
+    y: engineAction.y,
+    cost: cost > 0 ? cost : undefined,
+  });
+
+  // Use $push with $each and $slice (no $position) for better MongoDB compatibility
   await cities.updateOne(
     { id: SHARED_CITY_ID },
     {
@@ -100,8 +111,14 @@ export async function POST(request: NextRequest) {
         'stats.population': state.stats.population,
         'stats.money': state.stats.money,
       },
+      $push: {
+        eventLog: {
+          $each: [event],
+          $slice: -MAX_EVENT_LOG_SIZE, // Keep last N (negative = from end)
+        },
+      },
       $inc: { [`stats.actionsByType.${actionType}`]: 1 },
-    }
+    } as Record<string, unknown>
   );
 
   return NextResponse.json({

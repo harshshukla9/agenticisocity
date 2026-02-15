@@ -105,6 +105,9 @@ export interface Tile {
   traffic: number;
   hasSubway: boolean;
   hasRailOverlay?: boolean;
+  /** Agent who placed this tile (building or zone). For display in shared city. */
+  placedByAgentId?: string;
+  placedByDisplayName?: string;
 }
 
 export interface City {

@@ -122,11 +122,20 @@ export function applyAction(
     pathTiles?: { x: number; y: number }[];
     trackType?: 'road' | 'rail';
   },
-  options?: { chargeFromAgent?: boolean; agentBudget?: number }
+  options?: {
+    chargeFromAgent?: boolean;
+    agentBudget?: number;
+    agentId?: string;
+    agentDisplayName?: string;
+  }
 ): ActionResult {
   const { type } = action;
   const chargeFromAgent = options?.chargeFromAgent ?? false;
   const agentBudget = options?.agentBudget ?? 0;
+  const agentInfo =
+    options?.agentId
+      ? { agentId: options.agentId, agentDisplayName: options.agentDisplayName }
+      : undefined;
   const gridSize = state.gridSize;
 
   if (type === 'place' || type === 'bulldoze' || type === 'subway' || type === 'zone_water' || type === 'zone_land' || type === 'upgrade') {
@@ -149,15 +158,15 @@ export function applyAction(
     }
     let nextState: GameState;
     if (tool === 'subway') {
-      nextState = placeSubway(state, action.x!, action.y!);
+      nextState = placeSubway(state, action.x!, action.y!, agentInfo);
     } else if (tool === 'zone_water') {
       nextState = placeWaterTerraform(state, action.x!, action.y!);
     } else if (tool === 'zone_land') {
       nextState = placeLandTerraform(state, action.x!, action.y!);
     } else if (zone) {
-      nextState = placeBuilding(state, action.x!, action.y!, null, zone);
+      nextState = placeBuilding(state, action.x!, action.y!, null, zone, agentInfo);
     } else if (building) {
-      nextState = placeBuilding(state, action.x!, action.y!, building, null);
+      nextState = placeBuilding(state, action.x!, action.y!, building, null, agentInfo);
     } else {
       return { success: false, state, error: `Unknown tool: ${tool}` };
     }
@@ -193,7 +202,7 @@ export function applyAction(
     if (chargeFromAgent && agentBudget < cost) {
       return { success: false, state, error: `Insufficient budget: need $${cost}` };
     }
-    const nextState = placeSubway(state, action.x!, action.y!);
+    const nextState = placeSubway(state, action.x!, action.y!, agentInfo);
     if (nextState === state) {
       return { success: false, state, error: 'Subway placement failed' };
     }
