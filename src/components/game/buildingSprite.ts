@@ -86,11 +86,14 @@ export function selectSpriteSource(
   const isConstructionPhase = isUnderConstruction && constructionProgress >= 40;
   const isAbandoned = building.abandoned === true;
   
+  // Skip construction scaffolding - always show actual building sprite for visibility
+  const useActualBuildingSprite = true;
+  
   // Check if this is a parks building
   const isParksBuilding = !!(activePack.parksBuildings && activePack.parksBuildings[buildingType]);
   
-  // Parks construction phase
-  if (isConstructionPhase && isParksBuilding && activePack.parksConstructionSrc) {
+  // Parks construction phase (skipped when useActualBuildingSprite)
+  if (!useActualBuildingSprite && isConstructionPhase && isParksBuilding && activePack.parksConstructionSrc) {
     return {
       source: activePack.parksConstructionSrc,
       variantType: 'parksConstruction',
@@ -98,8 +101,8 @@ export function selectSpriteSource(
     };
   }
   
-  // Regular construction phase
-  if (isConstructionPhase && activePack.constructionSrc) {
+  // Regular construction phase (skipped when useActualBuildingSprite)
+  if (!useActualBuildingSprite && isConstructionPhase && activePack.constructionSrc) {
     return {
       source: activePack.constructionSrc,
       variantType: 'construction',

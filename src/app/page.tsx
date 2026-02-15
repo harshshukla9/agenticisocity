@@ -17,7 +17,7 @@ import { DepositGate } from '@/components/DepositGate';
 import { T } from 'gt-next';
 import { Users, X } from 'lucide-react';
 
-const REQUIRE_PRIZE_POOL_DEPOSIT = process.env.NEXT_PUBLIC_REQUIRE_PRIZE_POOL_DEPOSIT !== 'false';
+const REQUIRE_PRIZE_POOL_DEPOSIT = process.env.NEXT_PUBLIC_REQUIRE_PRIZE_POOL_DEPOSIT === 'true';
 
 const STORAGE_KEY = 'isocity-game-state';
 const SAVED_CITIES_INDEX_KEY = 'isocity-saved-cities-index';

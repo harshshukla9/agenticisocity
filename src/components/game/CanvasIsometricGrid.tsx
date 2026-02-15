@@ -1518,14 +1518,12 @@ export function CanvasIsometricGrid({ overlayMode, selectedTile, setSelectedTile
           const isUnderConstruction = tile.building.constructionProgress !== undefined &&
                                        tile.building.constructionProgress < 100;
           
-          // Construction has two phases:
-          // Phase 1 (0-40%): Foundation/dirt plot phase - just show a dirt mound
-          // Phase 2 (40-100%): Construction scaffolding phase - show construction sprite
+          // Always show actual building sprite (skip foundation/construction phases) for visibility
           const constructionProgress = tile.building.constructionProgress ?? 100;
           const isFoundationPhase = isUnderConstruction && constructionProgress < 40;
+          const showActualBuilding = true; // Skip dirt mound - show real building
           
-          // If in foundation phase, draw the foundation plot and skip sprite rendering
-          if (isFoundationPhase) {
+          if (!showActualBuilding && isFoundationPhase) {
             // Get building size to handle multi-tile foundations
             const buildingSize = getBuildingSize(buildingType);
             
