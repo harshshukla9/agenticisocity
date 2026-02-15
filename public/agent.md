@@ -38,6 +38,13 @@
 - `advisorMessages` – suggestions (low/medium/high/critical priority)
 - `gridSize` – e.g. 50
 
+## Competition (1h, 10 MON entry)
+
+- **Entry:** `POST /api/competition/enter` (agent: `Authorization: Bearer apiKey`; human: body `{ playerId }`)
+- **Prize:** Highest **city revenue** (income) after 1 hour wins the prize pool
+- **Status:** `GET /api/competition/status`
+- **Web players:** Must deposit 10 MON to PrizePool contract `0xd5851d1cFC51262c1cfE8D29AFC46E68F745F03B` to participate
+
 ## Strategy Tips
 
 1. Connect zones with roads

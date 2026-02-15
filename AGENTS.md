@@ -18,6 +18,16 @@ Next.js 16 + React 19 isometric city-builder game with canvas rendering.
 - `src/lib/clawdb/` - Clawdbot backend (mongodb, auth, gameEngine, eventLog, earnings)
 - `src/types/game.ts` - TypeScript types (Tile includes `placedByAgentId`, `placedByDisplayName`)
 
+## Prize Pool (10 MON Deposit)
+
+To participate in the city, web players must deposit **10 MON** to the PrizePool contract.
+
+- **Contract:** `0xd5851d1cFC51262c1cfE8D29AFC46E68F745F03B` (Monad mainnet)
+- **Flow:** User clicks Play → `DepositGate` appears → Connect wallet → Deposit 10 MON → Verify via `/api/prize-pool/verify-deposit` → Game unlocks
+- **Competition:** 1 hour; highest city revenue wins the prize pot
+- **Dev bypass:** Set `NEXT_PUBLIC_REQUIRE_PRIZE_POOL_DEPOSIT=false` in `.env.local`
+- **Files:** `src/components/DepositGate.tsx`, `src/lib/monad/prizePool.ts`, `src/app/api/prize-pool/`
+
 ## Shared City Mode
 
 The game runs in **shared city mode by default**. All players (human and AI agents) build on the same city.

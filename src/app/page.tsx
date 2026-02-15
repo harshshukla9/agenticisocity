@@ -13,8 +13,11 @@ import { SavedCityMeta, GameState } from '@/types/game';
 import { decompressFromUTF16, compressToUTF16 } from 'lz-string';
 import { LanguageSelector } from '@/components/ui/LanguageSelector';
 import { AgentSkillLink } from '@/components/AgentSkillLink';
+import { DepositGate } from '@/components/DepositGate';
 import { T } from 'gt-next';
 import { Users, X } from 'lucide-react';
+
+const REQUIRE_PRIZE_POOL_DEPOSIT = process.env.NEXT_PUBLIC_REQUIRE_PRIZE_POOL_DEPOSIT !== 'false';
 
 const STORAGE_KEY = 'isocity-game-state';
 const SAVED_CITIES_INDEX_KEY = 'isocity-saved-cities-index';
@@ -327,6 +330,7 @@ export default function HomePage() {
   const [isMultiplayer, setIsMultiplayer] = useState(false);
   const [startFreshGame, setStartFreshGame] = useState(false);
   const [pendingRoomCode, setPendingRoomCode] = useState<string | null>(null);
+  const [showDepositGate, setShowDepositGate] = useState(false);
   const { isMobileDevice, isSmallScreen } = useMobile();
   const isMobile = isMobileDevice || isSmallScreen;
 
@@ -351,6 +355,19 @@ export default function HomePage() {
     // Use requestAnimationFrame to avoid synchronous setState in effect
     requestAnimationFrame(checkSavedGame);
   }, []);
+
+  const requestPlay = () => {
+    if (REQUIRE_PRIZE_POOL_DEPOSIT) {
+      setShowDepositGate(true);
+    } else {
+      setShowGame(true);
+    }
+  };
+
+  const handleDepositComplete = () => {
+    setShowDepositGate(false);
+    setShowGame(true);
+  };
 
   // Handle exit from game - refresh saved cities list
   const handleExitGame = () => {
@@ -378,7 +395,7 @@ export default function HomePage() {
       const saved = localStorage.getItem(SAVED_CITY_PREFIX + city.id);
       if (saved) {
         localStorage.setItem(STORAGE_KEY, saved);
-        setShowGame(true);
+        requestPlay();
       }
     } catch {
       console.error('Failed to load saved city');
@@ -442,13 +459,24 @@ export default function HomePage() {
       setStartFreshGame(true);
     }
     
-    setShowGame(true);
+    requestPlay();
   };
 
   if (isChecking) {
     return (
       <main className="min-h-screen bg-gradient-to-br from-monad-navy via-[#1a1430] to-monad-navy flex items-center justify-center">
         <div className="text-white/60"><T>Loading...</T></div>
+      </main>
+    );
+  }
+
+  if (showDepositGate) {
+    return (
+      <main className="min-h-screen bg-gradient-to-br from-monad-navy via-[#1a1430] to-monad-navy flex flex-col items-center justify-center p-8">
+        <DepositGate
+          onDeposited={handleDepositComplete}
+          onBack={() => setShowDepositGate(false)}
+        />
       </main>
     );
   }
@@ -493,7 +521,7 @@ export default function HomePage() {
           {/* Buttons - more compact */}
           <div className="flex flex-col gap-2 sm:gap-3 w-full max-w-xs flex-shrink-0">
             <Button 
-              onClick={() => setShowGame(true)}
+              onClick={requestPlay}
               className="w-full py-4 sm:py-6 text-lg sm:text-xl font-light tracking-wide bg-white/10 hover:bg-white/20 text-white border border-white/20 rounded-none transition-all duration-300"
             >
               {hasSaved ? <T>Continue</T> : <T>New Game</T>}
@@ -522,7 +550,7 @@ export default function HomePage() {
                 } catch (e) {
                   console.error('Failed to save example state:', e);
                 }
-                setShowGame(true);
+                requestPlay();
               }}
               variant="outline"
               className="w-full py-4 sm:py-6 text-lg sm:text-xl font-light tracking-wide bg-transparent hover:bg-white/10 text-white/40 hover:text-white/60 border border-white/10 rounded-none transition-all duration-300"
@@ -605,7 +633,7 @@ export default function HomePage() {
             </h1>
             <div className="flex flex-col gap-3">
               <Button 
-                onClick={() => setShowGame(true)}
+                onClick={requestPlay}
                 className="w-64 py-8 text-2xl font-light tracking-wide bg-white/10 hover:bg-white/20 text-white border border-white/20 rounded-none transition-all duration-300"
               >
                 {hasSaved ? <T>Continue</T> : <T>New Game</T>}
@@ -632,7 +660,7 @@ export default function HomePage() {
                   } catch (e) {
                     console.error('Failed to save example state:', e);
                   }
-                  setShowGame(true);
+                  requestPlay();
                 }}
                 variant="outline"
                 className="w-64 py-8 text-2xl font-light tracking-wide bg-transparent hover:bg-white/10 text-white/40 hover:text-white/60 border border-white/10 rounded-none transition-all duration-300"

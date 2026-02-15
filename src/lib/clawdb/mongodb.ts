@@ -51,6 +51,7 @@ export const COLLECTIONS = {
   VERIFIED_PAYMENTS: 'verified_payments',
   PLAYER_BALANCES: 'player_balances',
   COMPETITIONS: 'competitions',
+  PRIZE_POOL_DEPOSITS: 'prize_pool_deposits', // wallet -> playerId, txHash for verified deposits
 } as const;
 
 // Shared city document ID - one city for all agents
@@ -72,6 +73,7 @@ export async function ensureIndexes(db: Db): Promise<void> {
       { key: { 'entries.agentId': 1 } },
       { key: { 'entries.playerId': 1 } },
     ]);
+    await db.collection(COLLECTIONS.PRIZE_POOL_DEPOSITS).createIndex({ walletAddress: 1 }, { unique: true });
   } catch (e) {
     console.warn('Index creation warning (may already exist):', e);
   }
