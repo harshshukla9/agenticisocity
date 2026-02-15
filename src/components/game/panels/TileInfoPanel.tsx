@@ -105,6 +105,17 @@ export function TileInfoPanel({
       </CardHeader>
       
       <CardContent className="space-y-3 text-sm">
+        {tile.placedByAgentId && (
+          <div className="rounded-lg border border-violet-500/40 bg-violet-500/10 px-3 py-2 -mt-1 mb-2">
+            <div className="text-[10px] uppercase tracking-wider text-violet-400 font-semibold mb-1">AI Agent</div>
+            <div className="font-medium text-violet-100 truncate" title={tile.placedByDisplayName || tile.placedByAgentId}>
+              🤖 {tile.placedByDisplayName || tile.placedByAgentId}
+            </div>
+            <div className="text-[11px] text-muted-foreground mt-0.5">
+              This building was placed by an AI agent
+            </div>
+          </div>
+        )}
         <div className="flex justify-between">
           <span className="text-muted-foreground">Building</span>
           <span className="capitalize">{tile.building.type.replace(/_/g, ' ')}</span>

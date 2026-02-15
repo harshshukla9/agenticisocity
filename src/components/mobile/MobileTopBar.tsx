@@ -322,6 +322,11 @@ export function MobileTopBar({
                   ? (selectedTile.zone === 'none' ? m(UI_LABELS.emptyLot) : `${selectedTile.zone} ${m(UI_LABELS.zone)}`)
                   : selectedTile.building.type.replace(/_/g, ' ')}
               </span>
+              {selectedTile.placedByAgentId && (
+                <span className="text-violet-400 text-[10px] shrink-0" title={selectedTile.placedByDisplayName || selectedTile.placedByAgentId}>
+                  🤖 {selectedTile.placedByDisplayName || selectedTile.placedByAgentId}
+                </span>
+              )}
             </div>
             
             {/* Population & Jobs */}

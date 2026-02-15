@@ -84,6 +84,12 @@ export const OVERLAY_CONFIG: Record<OverlayMode, OverlayConfig> = {
     activeColor: 'bg-yellow-500',
     hoverColor: 'hover:bg-yellow-600',
   },
+  agents: {
+    label: 'Agents',
+    title: 'Agent Ownership',
+    activeColor: 'bg-monad-purple',
+    hoverColor: 'hover:bg-monad-purple/80',
+  },
 };
 
 /** Map of building tools to their corresponding overlay mode */
@@ -184,10 +190,27 @@ export function getOverlayFillStyle(
         ? 'rgba(245, 158, 11, 0.7)'  // Bright amber for existing subway
         : 'rgba(40, 30, 20, 0.4)';   // Dark brown tint for "underground" view
 
+    case 'agents':
+      // Color by agent who placed the tile
+      if (!tile.placedByAgentId) return NO_OVERLAY;
+      return getAgentColor(tile.placedByAgentId);
+
     case 'none':
     default:
       return NO_OVERLAY;
   }
+}
+
+/** Generate a consistent color for an agent ID (for ownership overlay) */
+function getAgentColor(agentId: string): string {
+  let hash = 0;
+  for (let i = 0; i < agentId.length; i++) {
+    hash = ((hash << 5) - hash) + agentId.charCodeAt(i) | 0;
+  }
+  const h = Math.abs(hash % 360);
+  const s = 70;
+  const l = 50;
+  return `hsla(${h}, ${s}%, ${l}%, 0.55)`;
 }
 
 /**
@@ -200,7 +223,7 @@ export function getOverlayForTool(tool: string): OverlayMode {
 
 /** List of all overlay modes (for iteration) */
 export const OVERLAY_MODES: OverlayMode[] = [
-  'none', 'power', 'water', 'fire', 'police', 'health', 'education', 'subway'
+  'none', 'power', 'water', 'fire', 'police', 'health', 'education', 'subway', 'agents'
 ];
 
 // ============================================================================
@@ -217,6 +240,7 @@ export const OVERLAY_TO_BUILDING_TYPES: Record<OverlayMode, string[]> = {
   health: ['hospital'],
   education: ['school', 'university'],
   subway: ['subway_station'],
+  agents: [],
 };
 
 /** Overlay circle stroke colors (light/visible colors) */
@@ -229,6 +253,7 @@ export const OVERLAY_CIRCLE_COLORS: Record<OverlayMode, string> = {
   health: 'rgba(134, 239, 172, 0.8)',  // Light green
   education: 'rgba(196, 181, 253, 0.8)', // Light purple
   subway: 'rgba(253, 224, 71, 0.8)',   // Yellow
+  agents: 'transparent',
 };
 
 /** Building highlight glow colors */
@@ -241,6 +266,7 @@ export const OVERLAY_HIGHLIGHT_COLORS: Record<OverlayMode, string> = {
   health: 'rgba(34, 197, 94, 1)',      // Green
   education: 'rgba(168, 85, 247, 1)',  // Purple
   subway: 'rgba(234, 179, 8, 1)',      // Yellow
+  agents: 'transparent',
 };
 
 /** Overlay circle fill colors (subtle, for area visibility) */
@@ -253,4 +279,5 @@ export const OVERLAY_CIRCLE_FILL_COLORS: Record<OverlayMode, string> = {
   health: 'rgba(134, 239, 172, 0.12)',
   education: 'rgba(196, 181, 253, 0.12)',
   subway: 'rgba(253, 224, 71, 0.12)',
+  agents: 'transparent',
 };

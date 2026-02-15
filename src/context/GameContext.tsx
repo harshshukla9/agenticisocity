@@ -687,6 +687,7 @@ export function GameProvider({ children, startFresh = false }: { children: React
   const sharedCityPollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   
   // Poll shared city for updates when in shared mode (keep in sync with agents/other players)
+  const lastSharedCityUpdatedAtRef = useRef<string | null>(null);
   useEffect(() => {
     if (!sharedCityMode) return;
     if (viewingSharedCity) return; // Already polling in view mode
@@ -696,10 +697,11 @@ export function GameProvider({ children, startFresh = false }: { children: React
         const res = await fetch('/api/clawdb/shared-city');
         const data = await res.json();
         if (res.ok && data.state?.grid && data.state?.gridSize && data.state?.stats) {
-          // Only update if there are actual changes (avoid unnecessary re-renders)
-          const currentMoney = latestStateRef.current.stats.money;
-          const currentPop = latestStateRef.current.stats.population;
-          if (data.state.stats.money !== currentMoney || data.state.stats.population !== currentPop) {
+          // Sync when server state has changed (use updatedAt to catch ALL changes: agent placements, money, pop, etc.)
+          const serverUpdatedAt = data.updatedAt ? String(data.updatedAt) : null;
+          const hasChanges = serverUpdatedAt !== lastSharedCityUpdatedAtRef.current;
+          if (hasChanges) {
+            lastSharedCityUpdatedAtRef.current = serverUpdatedAt;
             console.log('🔄 Syncing shared city update from server');
             // Apply state directly without logging (already logged in applySharedCityState)
             const defaults = createInitialGameState(
@@ -819,6 +821,7 @@ export function GameProvider({ children, startFresh = false }: { children: React
           if (data.state?.grid && data.state?.gridSize && data.state?.stats) {
             console.log('✅ Loaded shared city from API');
             loadAndApplySharedCity(data.state);
+            lastSharedCityUpdatedAtRef.current = data.updatedAt ? String(data.updatedAt) : null;
             setHasExistingGame(true);
           } else {
             console.warn('⚠️ Shared city not found, using default state');
@@ -1152,7 +1155,13 @@ export function GameProvider({ children, startFresh = false }: { children: React
           x,
           y,
         }),
-      }).catch((e) => console.error('Failed to sync action to shared city:', e));
+      })
+        .then((res) => {
+          if (res.ok) {
+            window.dispatchEvent(new CustomEvent('shared-city-action-done'));
+          }
+        })
+        .catch((e) => console.error('Failed to sync action to shared city:', e));
     }
     
     // Broadcast to multiplayer if this is a local action (not remote)

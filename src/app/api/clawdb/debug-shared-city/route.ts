@@ -24,9 +24,12 @@ export async function GET() {
   let totalBuildings = 0;
   let nonGrassBuildings = 0;
   
+  // Find tiles with agent attribution
+  const agentTiles: Array<{ x: number; y: number; building: string; agentId: string; displayName?: string }> = [];
+  
   if (state.grid && Array.isArray(state.grid)) {
     for (let y = 0; y < state.grid.length; y++) {
-      for (let x = 0; x < state.grid[y]?.length || 0; x++) {
+      for (let x = 0; x < (state.grid[y]?.length || 0); x++) {
         const tile = state.grid[y][x];
         if (tile?.building) {
           const type = tile.building.type || 'unknown';
@@ -36,9 +39,22 @@ export async function GET() {
             nonGrassBuildings++;
           }
         }
+        if (tile?.placedByAgentId) {
+          agentTiles.push({
+            x,
+            y,
+            building: tile.building?.type || 'unknown',
+            agentId: tile.placedByAgentId,
+            displayName: tile.placedByDisplayName,
+          });
+        }
       }
     }
   }
+  
+  // Get eventLog from the document
+  const eventLog = (cityDoc as Record<string, unknown>).eventLog ?? [];
+  const eventLogCount = Array.isArray(eventLog) ? eventLog.length : 0;
   
   return NextResponse.json({
     debug: {
@@ -56,6 +72,11 @@ export async function GET() {
       buildingCounts,
       stateKeys: Object.keys(state),
       servicesKeys: state.services ? Object.keys(state.services) : [],
+      agentTileCount: agentTiles.length,
+      agentTiles: agentTiles.slice(0, 20), // Show first 20
+      eventLogCount,
+      eventLogSample: Array.isArray(eventLog) ? eventLog.slice(-5) : [], // Show last 5
+      docKeys: Object.keys(cityDoc).filter(k => k !== 'state'), // Show what top-level keys exist on the doc
     },
     updatedAt: cityDoc.updatedAt,
     // Sample a few tiles to verify building data

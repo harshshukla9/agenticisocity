@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Bot, Zap, Building2, DollarSign, Users, Globe, ArrowLeft } from 'lucide-react';
+import { Bot, Zap, Building2, DollarSign, Users, Globe, ArrowLeft, History, User } from 'lucide-react';
 import { useGame } from '@/context/GameContext';
 import { Button } from '@/components/ui/button';
 import {
@@ -11,6 +11,19 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 
+interface CityEvent {
+  id: string;
+  timestamp: string;
+  type: string;
+  actor: 'agent' | 'human';
+  actorDisplayName?: string;
+  actorId?: string;
+  tool?: string;
+  x?: number;
+  y?: number;
+  description: string;
+}
+
 interface AgentStats {
   agentCount: number;
   totalActions: number;
@@ -18,6 +31,7 @@ interface AgentStats {
   actionsByType: Record<string, number>;
   topAgents: Array<{ rank: number; displayName: string; totalActions: number; totalSpent: number }>;
   sharedCity: { population: number; cityMoney: number } | null;
+  eventLog?: CityEvent[];
 }
 
 const ACTION_LABELS: Record<string, string> = {
@@ -39,7 +53,18 @@ const EMPTY_STATS: AgentStats = {
   actionsByType: {},
   topAgents: [],
   sharedCity: null,
+  eventLog: [],
 };
+
+function formatEventTime(iso: string): string {
+  const d = new Date(iso);
+  const now = new Date();
+  const diff = (now.getTime() - d.getTime()) / 1000;
+  if (diff < 60) return 'just now';
+  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
 
 export function AgentActivityPanel() {
   const { viewingSharedCity, viewSharedCity, exitSharedCity } = useGame();
@@ -58,6 +83,9 @@ export function AgentActivityPanel() {
         if (cancelled) return;
         const data = await res.json();
         if (res.ok) {
+          if (data.eventLog?.length) {
+            console.log(`[ActivityPanel] Loaded ${data.eventLog.length} events, ${data.agentCount} agents`);
+          }
           setStats(data);
           setError(null);
         } else {
@@ -66,6 +94,7 @@ export function AgentActivityPanel() {
         }
       } catch (e) {
         if (!cancelled) {
+          console.error('[ActivityPanel] Fetch error:', e);
           setStats(EMPTY_STATS);
           setError('Network error');
         }
@@ -74,29 +103,67 @@ export function AgentActivityPanel() {
       }
     };
     fetchStats();
-    const interval = setInterval(fetchStats, 10000);
+    const interval = setInterval(fetchStats, 5000);
+    const onActionDone = () => {
+      // Small delay to let the DB write complete before re-fetching
+      setTimeout(() => fetchStats(), 300);
+    };
+    window.addEventListener('shared-city-action-done', onActionDone);
     return () => {
       cancelled = true;
       clearInterval(interval);
+      window.removeEventListener('shared-city-action-done', onActionDone);
     };
   }, []);
 
   if (loading && !stats) {
     return (
-      <div className="w-56 shrink-0 border-l border-border bg-card/50 p-4 flex items-center justify-center">
-        <span className="text-xs text-muted-foreground">Loading agents...</span>
+      <div className="w-72 shrink-0 border-l border-border bg-card/50 p-4 flex items-center justify-center">
+        <span className="text-xs text-muted-foreground">Loading...</span>
       </div>
     );
   }
 
   const displayStats = stats ?? EMPTY_STATS;
+  const eventLog = displayStats.eventLog ?? [];
 
   return (
-    <div className="w-56 shrink-0 border-l border-border bg-card/50 overflow-y-auto">
-      <div className="p-4 space-y-4">
+    <div className="w-72 shrink-0 border-l border-border bg-card/50 overflow-y-auto flex flex-col max-h-full">
+      <div className="p-4 space-y-4 flex-1 min-h-0">
         <div className="flex items-center gap-2 text-sm font-medium">
           <Bot className="w-4 h-4 text-monad-purple" />
-          <span>AI Agents</span>
+          <span>Activity</span>
+        </div>
+
+        {/* Event log - what building placed, every event */}
+        <div className="flex-1 min-h-0 flex flex-col">
+          <div className="text-xs font-medium text-muted-foreground mb-2 flex items-center gap-1.5 shrink-0">
+            <History className="w-3.5 h-3.5" />
+            Event Log
+          </div>
+          <div className="space-y-1.5 overflow-y-auto flex-1 min-h-0 pr-1 max-h-48">
+            {eventLog.length === 0 ? (
+              <div className="text-xs text-muted-foreground py-2">No events yet</div>
+            ) : (
+              [...eventLog].reverse().slice(0, 50).map((ev) => (
+                <div
+                  key={ev.id}
+                  className={`text-xs py-1.5 px-2 rounded border-l-2 ${
+                    ev.actor === 'agent'
+                      ? 'border-l-violet-500/60 bg-violet-500/5'
+                      : 'border-l-sky-500/60 bg-sky-500/5'
+                  }`}
+                  title={ev.timestamp}
+                >
+                  <div className="font-medium text-foreground/90 leading-tight">{ev.description}</div>
+                  <div className="text-[10px] text-muted-foreground mt-0.5 flex items-center gap-1">
+                    {ev.actor === 'agent' ? <Bot className="w-2.5 h-2.5" /> : <User className="w-2.5 h-2.5" />}
+                    {formatEventTime(ev.timestamp)}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
         </div>
 
         {showSharedCityButtons && viewingSharedCity && (
@@ -128,7 +195,10 @@ export function AgentActivityPanel() {
           </div>
         )}
 
-        <div className="space-y-2">
+        <div className="pt-2 border-t border-border">
+          <div className="text-xs font-medium text-muted-foreground mb-2">Stats (from DB)</div>
+        </div>
+        <div className="space-y-2 -mt-1">
           <div className="flex items-center justify-between text-xs">
             <span className="text-muted-foreground flex items-center gap-1.5">
               <Users className="w-3.5 h-3.5" />
@@ -153,8 +223,8 @@ export function AgentActivityPanel() {
         </div>
 
         {Object.keys(displayStats.actionsByType).length > 0 && (
-          <div>
-            <div className="text-xs font-medium text-muted-foreground mb-2 flex items-center gap-1.5">
+          <div className="pt-1">
+            <div className="text-xs font-medium text-muted-foreground mb-1.5 flex items-center gap-1.5">
               <Building2 className="w-3.5 h-3.5" />
               Actions by Type
             </div>
@@ -269,6 +339,7 @@ function AgentActivityPanelContent() {
     return <span className="text-xs text-muted-foreground py-4">Loading agents...</span>;
   }
   const displayStats = stats ?? EMPTY_STATS;
+  const eventLog = displayStats.eventLog ?? [];
   return (
     <div className="space-y-4">
       {showSharedCityButtons && viewingSharedCity && (
@@ -295,6 +366,27 @@ function AgentActivityPanelContent() {
       )}
       {error && (
         <div className="text-xs text-amber-500 bg-amber-500/10 rounded px-2 py-1">{error}</div>
+      )}
+      {eventLog.length > 0 && (
+        <div>
+          <div className="text-xs font-medium text-muted-foreground mb-2 flex items-center gap-1.5">
+            <History className="w-3.5 h-3.5" />
+            Recent Events
+          </div>
+          <div className="space-y-1.5 max-h-40 overflow-y-auto">
+            {[...eventLog].reverse().slice(0, 20).map((ev) => (
+              <div
+                key={ev.id}
+                className={`text-xs py-1.5 px-2 rounded border-l-2 ${
+                  ev.actor === 'agent' ? 'border-l-violet-500/60 bg-violet-500/5' : 'border-l-sky-500/60 bg-sky-500/5'
+                }`}
+              >
+                <div className="font-medium">{ev.description}</div>
+                <div className="text-[10px] text-muted-foreground mt-0.5">{formatEventTime(ev.timestamp)}</div>
+              </div>
+            ))}
+          </div>
+        </div>
       )}
       <div className="space-y-2 text-xs">
         <div className="flex justify-between">

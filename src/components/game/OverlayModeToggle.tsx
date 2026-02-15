@@ -5,6 +5,7 @@ import { msg } from 'gt-next';
 import { useMessages } from 'gt-next';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Bot } from 'lucide-react';
 import {
   CloseIcon,
   PowerIcon,
@@ -41,6 +42,7 @@ const OVERLAY_ICONS: Record<OverlayMode, React.ReactNode> = {
   health: <HealthIcon size={14} />,
   education: <EducationIcon size={14} />,
   subway: <SubwayIcon size={14} />,
+  agents: <Bot size={14} />,
 };
 
 // ============================================================================
